@@ -10,7 +10,7 @@ evidence is a live read are marked as such.
 Path convention (same as the sheet):
 `FW/` = `Z3660/z3660-firmware/Z-TURN/vitis_ide/`.
 ZZ9000 driver header cited as `DRV-zz9000.h` =
-`2026-09-14-isoriano-repos/zz9000-amix/overlay/usr/sys/amiga/driver/zz9000/zz9000.h`.
+`2026-09-14-isoriano1968-repos/zz9000-amix/overlay/usr/sys/amiga/driver/zz9000/zz9000.h`.
 Amiberry emulation cited as `amiberry/src/…`.
 
 ---
@@ -319,7 +319,7 @@ the AutoConfig surface; it does not change the register ABI, and the two ABIs ar
   (`amiberry/src/gfxboard.cpp:446,453`) and implements the **classic ZZ9000 register ABI**: MODE
   `0x02`, CONFIG `0x04`, FW_VERSION `0xc0`, 16-bit `registers[0x808]`, "ZZ9000OS 2.7 register ABI"
   (`amiberry/src/zz9000.cpp:44-87,180`; `amiberry/docs/zz9000.md:3-6`). **This is exactly the ABI your
-  `isoriano/zz9000-amix` driver targets** (`DRV-zz9000.h` MODE `0x02` / CONFIG `0x04` / FW `0xc0`).
+  `isoriano1968/zz9000-amix` driver targets** (`DRV-zz9000.h` MODE `0x02` / CONFIG `0x04` / FW `0xc0`).
   So the *existing* driver runs unchanged against the amiberry ZZ9000 emulation — good for validating
   the ZZ9000 path, useless for the Z3660 path.
 - The Z3660 firmware ABI is the 32-bit `0x100`-based map (table above): different offsets, different

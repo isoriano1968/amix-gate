@@ -9917,7 +9917,7 @@ ever moves onto `dma_prepare`.
 **Symptom, as the driver line reported it.** After an RTG X session ends, the console shell
 receives no keystrokes. Telnet is unaffected. Switching to another virtual console and back
 restores it. They found it on an A4000T with a real keyboard, fixed it on their side, and wrote to
-say they expected Xrtg to have it too, because both descend from the same isoriano rtg input code
+say they expected Xrtg to have it too, because both descend from the same isoriano1968 rtg input code
 (their letter 07, 2026-09-30).
 
 It was reported here as a known annoyance rather than a bug — the operator had learned the virtual

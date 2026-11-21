@@ -2,7 +2,7 @@
 
 - `startx-rtg` — start the server with the mode chosen first, then the user's session
   (`~/.xinitrc`, i.e. the X11R5 `olwm` etc., unchanged); see the script header.
-- `patches/zz9000hw-modes.patch` — the one source deviation from isoriano's tree
+- `patches/zz9000hw-modes.patch` — the one source deviation from isoriano1968's tree
   (two mode entries), applied to the build tree only and proposed upstream.
 - `patches/p5-*.patch` — P-5 correctness fixes to the DDX, applied in name order after the
   mode patch (build tree only, each its own commit):

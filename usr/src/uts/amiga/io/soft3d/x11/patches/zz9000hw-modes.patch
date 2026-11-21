@@ -1,6 +1,6 @@
 Add the Z3660's demonstration modes to the server's mode table (build-tree
 patch against isoriano1968/x11r6.3-amix cb61a21; proposed upstream as
-Q-isoriano-1 in docs/X-CROSS.md).  The default entry is unchanged; the
+Q-isoriano1968-1 in docs/X-CROSS.md).  The default entry is unchanged; the
 startx-rtg wrapper always passes -mode.
 
 --- a/programs/Xserver/hw/amix/rtg/zz9000/zz9000hw.c

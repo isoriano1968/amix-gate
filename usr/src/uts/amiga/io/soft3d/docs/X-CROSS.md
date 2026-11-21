@@ -1,4 +1,4 @@
-# X-CROSS.md — cross-building isoriano's `Xzz9000` (X11R6.3) for the Z3660 RTG
+# X-CROSS.md — cross-building isoriano1968's `Xzz9000` (X11R6.3) for the Z3660 RTG
 
 Running log and recipe for the X lane (started 2026-09-17: X on RTG with olwm
 etc., via the cross route). Everything here is measured unless marked *plan*. Work dir:
@@ -6,7 +6,7 @@ etc., via the cross route). Everything here is measured unless marked *plan*. Wo
 output, `imakecpp.sh` = the host preprocessor wrapper). Upstream is never edited: the
 reference clone of https://github.com/isoriano1968/amix-userland/tree/main/components/x11/x11r6.3 at **cb61a21** (= upstream head,
 confirmed 2026-09-18); every deviation lives in the build tree and is
-listed under "Deviations" with the question it raises for isoriano.
+listed under "Deviations" with the question it raises for isoriano1968.
 
 > **Status (2026-09-26).** The binary built here ran on the bench (2026-09-18) and on metal. Initial working version, **metal-proven end to end**: the candidate-2 kernel (driver 7e5c0e8) + the cross-built `Xzz9000` brought the OpenLook desktop up on the Z3660 HDMI from a real A4000 (metal session 2, rows 0–7, `docs/DEMO-RTG.md`; status of record 2026-09-19). Performance is poor; it is the next lane. Whether ZZ9000 and Z3660 stay one driver is still open.
 >
@@ -53,7 +53,7 @@ no target-run `rgb`/`bdftopcf`/`mkfontdir`: none of the toolchain's shared-libra
 
 **The first wall is not the toolchain**: it is the missing `/usr/amiga` tree (headers + `libscreen.so`),
 which no available sysroot carries; asked of kerntools (rig) — an image mount is the
-alternative. No question for isoriano yet.
+alternative. No question for isoriano1968 yet.
 
 ## 1b. The server is built (2026-09-18)
 
@@ -70,7 +70,7 @@ alternative. No question for isoriano yet.
 | gates | `file`: ELF 32-bit MSB m68k 68020, dynamically linked, interpreter `/usr/lib/libc.so.1`; `objdump -p`: NEEDED `libsocket.so libnsl.so /usr/amiga/lib/libscreen.so /usr/lib/libc.so.1` (the screen library names itself by its box path); 133 dynamic imports, all libc/libsocket/libnsl/libscreen API; statically bound: `select syslog seteuid gettimeofday _fpsetround _vfork _syscall`; `T main InitInput InitOutput ZZ9000InitHW ZZ9000SetMode`; `scan060`: **124 hits** (64-bit `mulul`/`divsl` forms from `-O`) — **user mode, the LC060 kernel's ISP emulates them** (the port's `isp61_060.s`); the native build carries the same, since it is the same gcc 2.7.2.3 | `log/11-gates.txt`, `log/Xzz9000.lst` |
 | deliverables | `out/Xzz9000`, `out/startx-rtg`, `out/host.def`, `out/imakecpp.sh` | |
 
-No question for isoriano was needed to reach the binary. The wall-free path: host imake + host `mkg3states`, `host.def`, a mirror sysroot with `/usr/amiga` and `/usr/ucblib`, the stub archive for the shared libc's missing plain-name entry points, and the one-source-line mode patch.
+No question for isoriano1968 was needed to reach the binary. The wall-free path: host imake + host `mkg3states`, `host.def`, a mirror sysroot with `/usr/amiga` and `/usr/ucblib`, the stub archive for the shared libc's missing plain-name entry points, and the one-source-line mode patch.
 
 ## 2. Recipe (each step logged to `log/NN-*.log`)
 
@@ -90,15 +90,15 @@ No question for isoriano was needed to reach the binary. The wall-free path: hos
    `Xzz9000 :0 -mode 1024x768 -fp <R5 fonts> -co /usr/X/lib/rgb -ac -kb`, then `olwm` + `xterm`
    with `DISPLAY=:0`; frame captured.
 
-## 3. Deviations from upstream (each a question for isoriano)
+## 3. Deviations from upstream (each a question for isoriano1968)
 
 - *done (build tree only):* `x11/patches/zz9000hw-modes.patch`, `zz9000_modes[]` gains `1920x1080` and `1280x800` (the Z3660's demo modes); the
   default should not be a mode the attached board refuses — proposal: default to the first
-  entry that the driver accepts, or make `-mode` mandatory. **Q-isoriano-1**: would upstream take
+  entry that the driver accepts, or make `-mode` mandatory. **Q-isoriano1968-1**: would upstream take
   the two entries (the ZZ9000 has 1920x1080 too) and a safer default?
 - `host.def` and `imakecpp.sh` are build-host matters, not source changes; `g3states.h` is a
   generated file (host-built generator); the stub archive is link-host material.
-- **Q-gcc-cross-amix-1** (not isoriano): the wrapper forwards compile-only options (`-ansi`,
+- **Q-gcc-cross-amix-1** (not isoriano1968): the wrapper forwards compile-only options (`-ansi`,
   `-finline-functions`) to `ld` at link time; the real gcc driver drops them. Worked around in
   `host.def`; a wrapper fix would make plain imake-generated link lines work.
 

@@ -64,7 +64,7 @@ left unchanged.
   [amix-040-060-port](https://github.com/asokero/amix-040-060-port). The kernels here were
   assembled with [amix-kerntools](https://github.com/jusii/amix-kerntools), which builds this
   driver through its `make=ZZ9K_TARGET=…` record (`DESIGN.md` §4.2).
-- **X server.** `docs/X-CROSS.md` cross-builds isoriano's
+- **X server.** `docs/X-CROSS.md` cross-builds isoriano1968's
   [x11r6.3-amix](https://github.com/isoriano1968/amix-userland/tree/main/components/x11/x11r6.3) `Xzz9000` with
   [gcc-cross-amix](https://github.com/jusii/gcc-cross-amix) and the patches in `x11/patches/`.
   It needs an AMIX sysroot copied from an installed system. `docs/X-INSTALL-RTG.md` puts the

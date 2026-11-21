@@ -53,7 +53,7 @@ framebuffer traffic.
 
 If the server dies with a signal, note the signal and the last log line; a crash *inside*
 the server is the first real cross-build finding (the toolchain's codegen) and stops the lane
-with the exact backtrace question for isoriano.
+with the exact backtrace question for isoriano1968.
 
 ## X2 — a client from the R5 tree
 

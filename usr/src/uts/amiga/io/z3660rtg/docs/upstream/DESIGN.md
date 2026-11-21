@@ -70,7 +70,7 @@ Evidence `2026-09-15-zz9000-rig/` (amix-kerntools 09d4b6f + 00c316c; `11-report.
 | amiberry bug, not a driver bug: `zz_set_pan` takes the pitch from blitter X2 on every PAN_LO write (`src/zz9000.cpp:965-975,1364-1370`); the driver's SWITCH_RTG writes PAN=0 with X2==0 → black. No fix in the fork's log yet | `24-…pitch0.png`, `zzpanfix.c` |
 | Kernel wiring via kerntools `chardevs.conf` (sha-pinned subtree push, on-box `ed` of `init_tbl[]`/`cdevsw[49]`/driver Makefile); `c1.c` console hook OFF | `chardevs.work.conf:33` |
 
-The chardevs record points at the isoriano clone under `2026-09-14-isoriano-repos/`; the
+The chardevs record points at the isoriano1968 clone under `2026-09-14-isoriano1968-repos/`; the
 bench of *this* fork needs it repointed to `amix-z3660rtg/overlay/…` with a new sha pin
 (cross-repo note, §6).
 
@@ -273,7 +273,7 @@ amiberry needs its fix (§1).
 | | A. `#ifdef Z3660` at every site | B. probe-time table, always compiled | **C. table + one compile-time row selector** |
 |---|---|---|---|
 | Seams | ~55 (`ZZ9K_REG` uses, `FB_OFFSET` sites, mode table, presence, probe, tools) | 1 table + 1 probe loop + 1 accessor | same as B |
-| Fixed-base probe on an AGA machine without a Z3660 | never compiled | **fires** at `0x10000000` with no AutoConfig evidence — a bus-error risk for isoriano's own users | never compiled unless built for the Z3660 |
+| Fixed-base probe on an AGA machine without a Z3660 | never compiled | **fires** at `0x10000000` with no AutoConfig evidence — a bus-error risk for isoriano1968's own users | never compiled unless built for the Z3660 |
 | One kernel for both cards | no | yes | no — the targets already need different kernels (030 golden vs 060 Model-B) |
 | Upstream readability | poor | good, but the safety argument is runtime | good: rows are data; the selector is one Makefile line |
 
@@ -479,7 +479,7 @@ sys/immu.h`, `param.h`) or its per-driver converter (`src/z3660_modelb.py`).
 | Capture switch is a stub: "noconsole"/`SETSWITCH CAPTURE` cannot give the display back | `NOCAPTURE`; Q6 decides what "restore" means on metal; nothing runs from `init_tbl[]` |
 | 060 copy-back cache over the framebuffer | DTT0 CI on the low 1 GB (`z3660.c:688-709`); assert at attach like the siblings |
 | 060 4 KiB `phystopfn` | Model-B sysroot / converter; aliasing check |
-| **A process cannot `mmap()` the window under Amix's default per-process VM limit** — the login shell's `RLIMIT_VMEM` soft default is 16 MB (`ulimit -a` memory(kbytes) 16384; hard unlimited): `mmap(board_size)` of the 47 MB bench window returned ENOMEM, every size ≥ 16 MB failed and ≤ 12 MB succeeded; with `ulimit -v 131072` the same kernel mapped all 23 584 pages and the bars drew (step 1, `23-mmap-size-probe.txt`). Never visible on a real ZZ9000 (4 MB window) | **runtime contract**: whatever opens `/dev/zz9000` and maps `board_size` — `Xzz9000` (46 MB on the Z3660 row), `zz9k_test` — must run with `RLIMIT_VMEM` ≥ its own VM + `board_size`: `ulimit -v` in the X startup script, or a raised kernel rlimit default (Q11). `zz9k_test` restores the display and prints the hint on an mmap failure. Upstream-relevant for isoriano's Zorro III users |
+| **A process cannot `mmap()` the window under Amix's default per-process VM limit** — the login shell's `RLIMIT_VMEM` soft default is 16 MB (`ulimit -a` memory(kbytes) 16384; hard unlimited): `mmap(board_size)` of the 47 MB bench window returned ENOMEM, every size ≥ 16 MB failed and ≤ 12 MB succeeded; with `ulimit -v 131072` the same kernel mapped all 23 584 pages and the bars drew (step 1, `23-mmap-size-probe.txt`). Never visible on a real ZZ9000 (4 MB window) | **runtime contract**: whatever opens `/dev/zz9000` and maps `board_size` — `Xzz9000` (46 MB on the Z3660 row), `zz9k_test` — must run with `RLIMIT_VMEM` ≥ its own VM + `board_size`: `ulimit -v` in the X startup script, or a raised kernel rlimit default (Q11). `zz9k_test` restores the display and prints the hint on an mmap failure. Upstream-relevant for isoriano1968's Zorro III users |
 | The demo machine's display is taken over by a bench-minded test | metal only after 2026-09-19 via the Z3660 firmware side; no `S99zz9000` on the demo media *(2026-09-16 wording)* |
 | amiberry pitch bug masks regressions | **fixed in the amiberry fork (71e7527)**: step 2 rendered with X2=0/PAN=0 and no workaround; `zzpanfix.c` is no longer needed on the current fork |
 | `read(2)` at or past `board_size` returns ENXIO rather than a 0-byte EOF | upstream's `zz9000rw` semantics, kept: a device window is fail-closed; documented in the recipes |
@@ -505,7 +505,7 @@ sys/immu.h`, `param.h`) or its per-driver converter (`src/z3660_modelb.py`).
    the amiberry pan-pitch fix and the Z3660-RTG stand-in bank wait for review of
    the amiberry merge; the Z3660 firmware side gets Q1–Q10 (`docs/FIRMWARE-RTG-INTERFACE.md`); the
    040/060-port relink question waits until after 2026-09-19.
-7. §0 and §3.3 are written so that the register-file finding can go to isoriano as-is.
+7. §0 and §3.3 are written so that the register-file finding can go to isoriano1968 as-is.
 
 ---
 

@@ -14,7 +14,7 @@ Newest entries at the bottom. Dates are absolute.
   (Z3660 firmware side) not yet merged as of this entry.
 - Binding project facts added: demo machine is a real
   68LC060 (no FPU) at 128 MB; RTG driver bench-first on emulation, metal only after
-  2026-09-19; the Z3660 identity/windows go behind ONE switch (upstreamable to isoriano);
+  2026-09-19; the Z3660 identity/windows go behind ONE switch (upstreamable to isoriano1968);
   an adversarial check of the register-compatibility table before DESIGN.md is committed.
 
 ## 2026-09-15 — driver read-through (for DESIGN.md)
@@ -58,7 +58,7 @@ Newest entries at the bottom. Dates are absolute.
   * Grimoire: `autocon()` matches any (mfg,product) incl. Zorro III; the wall is the
     identity map (`zorro-autoconfig.md:52-72`); Amix 2.1's `bootinfo.autocon[]` can miss the
     Z3660 under both `autoconfig_rtg` settings; the X server's contract (`x11r63-zz9000.md`).
-  * X server source (`2026-09-14-isoriano-repos/x11r6.3-amix/…/zz9000hw.c:114-136`):
+  * X server source (`2026-09-14-isoriano1968-repos/x11r6.3-amix/…/zz9000hw.c:114-136`):
     `mmap(0, info.board_size)` then `fbBase = base + fbi.fb_offset` — the driver alone defines
     the window shape. Verified by reading the file.
   * amiberry: ZZ9000 Z2 and Z3 models share one 16-bit register map (`docs/zz9000.md`);
@@ -281,7 +281,7 @@ Newest entries at the bottom. Dates are absolute.
   entry points, 124 user-mode scan060 hits = ISP-emulated). Walls met and passed: /usr/amiga
   (kerntools pull), mkg3states (host-built generator), /usr/ucblib libdbm.a (pull; dbminit
   binds to libnsl.so anyway), the wrapper forwarding -ansi to ld (StandardDefines), four more
-  libc.a-only symbols (stub archive now 12 members). No isoriano question needed. Recipe in
+  libc.a-only symbols (stub archive now 12 members). No isoriano1968 question needed. Recipe in
   docs/X-CROSS.md; bench recipe docs/BENCH-X.md; startx-rtg in x11/.
 - METAL, first boot of the RTG card (Z3660 firmware side, r13+zz9000 kernel): the driver REFUSED the
   board — `zz9000: Z3660 combo board at 0x10000000 size 0x8000000 unsupported`. My bug: the

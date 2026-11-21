@@ -27,7 +27,7 @@ are unchanged.
 - `bench/zzpanfix.c`, the stock-amiberry pan workaround.
 
 ### X (x11/)
-- Build-tree patches for isoriano's X11R6.3 `Xzz9000`:
+- Build-tree patches for isoriano1968's X11R6.3 `Xzz9000`:
   - the two Z3660 modes;
   - the P-5 correctness fixes: raster ops in PolyFillRect, SetSpans and CopyArea, and
     window-to-window CopyArea exposures;
