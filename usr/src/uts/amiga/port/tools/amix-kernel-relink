@@ -1,0 +1,147 @@
+#!/bin/sh
+# amix-kernel-relink -- the kernel step after a driver kit package is
+# installed, removed or updated: /stand/unix.new from the machine's kernel
+# base and the kits its profile lists, as they are installed in the image.
+#
+#   amix-kernel-relink [-R ROOT] [relink]   build ROOT/stand/unix.new
+#   amix-kernel-relink [-R ROOT] status     what is there, what would be linked
+#   amix-kernel-relink [-R ROOT] promote    unix.new becomes /stand/unix
+#
+# The image (ROOT, default /) holds:
+#   etc/amix/kernel/profile.conf   the machine profile (package
+#                                  system/kernel/profile/<name>): kit= lines
+#                                  in chain order, base.* options
+#   stand/unix.base, .info         the 68040/68060 base, made once on the
+#                                  host by tools/amix-kernel-040 from the
+#                                  user's own stock kernel with the profile's
+#                                  base.* options (never shipped: Commodore's)
+#   usr/lib/amix/kits/040/<id>/    a kit from its package (driver/amix/<id>)
+#   var/amix/kits/040/<id>/        a kit made on the host from the user's
+#                                  usr/sys (KIT.info commodore=: never shipped)
+#
+# relink checks every kit against its KIT.sha256 and the base's .info
+# against the profile, links with tools/kit-relink.sh (the AMIX Installer
+# links the same image), and writes stand/unix.new and stand/unix.new.manifest
+# (profile, base, each kit's version and KIT.sha256 digest, the image's
+# sha256): written as .tmp, checked, then renamed.  stand/unix is never
+# written by relink.  pvmk needs no change: its kernel chooser lists every
+# kernel in /stand (`boot UNIX_Root:/stand/unix.new` at its shell does the
+# same); the default entry stays /stand/unix.
+#
+# promote (after unix.new has booted and been checked): stand/unix ->
+# stand/unix.prev (the fallback the chooser still lists), stand/unix.new ->
+# stand/unix, the manifests alike; refused when unix.new.manifest does not
+# name unix.new's sha256.
+#
+# The link needs the AMIX cross tools (m68k-cbm-sysv4-as/-ld, GNU ld 2.8.1)
+# and m68k ELF binutils: it runs on the host, with -R on the image (a
+# sysroot copy, a mounted disk, or the box's files synced through the box
+# lock); AMIX has no native GNU ld yet.
+set -e
+ME=$(basename "$0")
+HERE=$(cd "$(dirname "$0")" && pwd)
+if [ -f "$HERE/kit-relink.sh" ]; then TOOLS=$HERE; else TOOLS=$HERE/../tools; fi
+ROOT=/
+while [ $# -gt 0 ]; do
+	case $1 in
+	-R) ROOT=$2; shift 2 ;;
+	-h|--help) sed -n '2,/^set -e/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 0 ;;
+	-*) echo "$ME: unknown option $1" >&2; exit 2 ;;
+	*) break ;;
+	esac
+done
+CMD=${1:-relink}
+ROOT=$(cd "$ROOT" && pwd)
+fail() { echo "[FAIL] $*" >&2; exit 1; }
+sha() { if command -v sha256sum >/dev/null; then sha256sum "$1" | cut -d' ' -f1; else digest -a sha256 "$1"; fi; }
+CONF=$ROOT/etc/amix/kernel/profile.conf
+BASE=$ROOT/stand/unix.base
+NEW=$ROOT/stand/unix.new
+get() { sed -n "s/^$1=//p" "$CONF" | tail -1; }
+info() { sed -n "s/^$2=//p" "$1/KIT.info"; }
+
+kitdir() {
+	for d in "$ROOT/usr/lib/amix/kits/040/$1" "$ROOT/var/amix/kits/040/$1"; do
+		[ -f "$d/KIT.sha256" ] && { echo "$d"; return 0; }
+	done
+	return 1
+}
+
+case $CMD in
+status)
+	[ -f "$CONF" ] && echo "profile   $(get profile) ($(sha "$CONF"))" || echo "profile   none ($CONF)"
+	[ -f "$BASE" ] && echo "base      $(sed -n 's/^buildid=//p' "$BASE.info" 2>/dev/null) $(sha "$BASE")" || echo "base      none ($BASE)"
+	[ -f "$CONF" ] && sed -n 's/^kit=//p' "$CONF" | while read -r id rest; do
+		if d=$(kitdir "$id"); then echo "kit       $id $(info "$d" version) ${d#$ROOT}"
+		else echo "kit       $id MISSING"; fi
+	done
+	for f in unix unix.new unix.prev; do
+		[ -f "$ROOT/stand/$f" ] && echo "stand     $f $(sha "$ROOT/stand/$f")$( [ -f "$ROOT/stand/$f.manifest" ] && echo " (manifest)")"
+	done
+	exit 0 ;;
+promote)
+	[ -f "$NEW" ] && [ -f "$NEW.manifest" ] || fail "no stand/unix.new with its manifest"
+	[ "$(sed -n 's/^sha256=//p' "$NEW.manifest")" = "$(sha "$NEW")" ] || fail "stand/unix.new is not the one its manifest names"
+	[ -f "$ROOT/stand/unix" ] || fail "no stand/unix"
+	mv "$ROOT/stand/unix" "$ROOT/stand/unix.prev"
+	[ ! -f "$ROOT/stand/unix.manifest" ] || mv "$ROOT/stand/unix.manifest" "$ROOT/stand/unix.prev.manifest"
+	mv "$NEW" "$ROOT/stand/unix"
+	mv "$NEW.manifest" "$ROOT/stand/unix.manifest"
+	echo "[OK] stand/unix = $(sed -n 's/^buildid=//p' "$ROOT/stand/unix.manifest"); the previous one is stand/unix.prev"
+	exit 0 ;;
+relink) ;;
+*) echo "$ME: relink, status or promote" >&2; exit 2 ;;
+esac
+
+[ -f "$CONF" ] || fail "no machine profile ($CONF)"
+[ -f "$BASE" ] && [ -f "$BASE.info" ] || fail "no kernel base ($BASE and .info: tools/amix-kernel-040 on the host)"
+[ "$(get line)" = 040 ] || fail "profile line=$(get line): only the 040 line"
+# the base must be the one the profile describes
+bi() { sed -n "s/^$1=//p" "$BASE.info"; }
+[ "$(bi variant)" = "$(get base.variant)" ] || fail "base variant $(bi variant), profile $(get base.variant)"
+[ "$(bi kvseg_mb)" = "$(get base.kvseg)" ] || fail "base kvseg $(bi kvseg_mb), profile $(get base.kvseg)"
+[ -z "$(get base.cacr)" ] || [ "$(bi cacr)" = "$(get base.cacr)" ] || fail "base CACR $(bi cacr), profile $(get base.cacr)"
+if [ -n "$(get base.root-card)" ]; then
+	R=c$(printf %x $(( ($(get base.root-card) << 3) | $(get base.root-unit) )))d0
+	[ "$(bi root)" = "$R" ] || fail "base root $(bi root), profile $R"
+fi
+[ "$(bi sha256)" = "$(sha "$BASE")" ] || fail "stand/unix.base is not the one its .info names"
+
+KITS=
+for id in $(sed -n 's/^kit=\([^ ]*\).*/\1/p' "$CONF"); do
+	d=$(kitdir "$id") || fail "kit $id not installed (usr/lib/amix/kits/040/$id or var/amix/kits/040/$id)"
+	[ "$(info "$d" id)" = "$id" ] || fail "$d is kit $(info "$d" id), not $id"
+	(cd "$d" && sha256sum -c --quiet KIT.sha256) || fail "kit $id: KIT.sha256"
+	KITS="$KITS $d"
+done
+
+W=$(mktemp -d "${TMPDIR:-/tmp}/amix-kernel-relink.XXXXXX")
+trap 'rm -rf "$W"' EXIT INT TERM
+# shellcheck disable=SC2086
+sh "$TOOLS/kit-relink.sh" "$BASE" "$W/unix" $KITS > "$W/relink.log" 2>&1 || { tail -20 "$W/relink.log"; fail "kit-relink"; }
+OSHA=$(sha "$W/unix")
+{
+	echo "# stand/unix.new.manifest -- $ME"
+	echo "profile=$(get profile)"
+	echo "profile_sha256=$(sha "$CONF")"
+	echo "buildid=$(bi buildid)"
+	echo "ld_kernel=$(m68k-cbm-sysv4-ld -v 2>&1 | head -1)"
+	sed 's/^/base./' "$BASE.info"
+	n=0
+	for d in $KITS; do
+		n=$((n + 1))
+		printf 'kit.%d=%s %s KIT.sha256=%s%s%s\n' $n "$(info "$d" id)" "$(info "$d" version)" \
+			"$(sha "$d/KIT.sha256")" "$(case $d in "$ROOT/var/"*) echo " host";; esac)" \
+			"$(sed -n 's/^commodore=/ commodore=/p' "$d/KIT.info")"
+	done
+	echo "size=$(wc -c < "$W/unix" | tr -d ' ')"
+	echo "sha256=$OSHA"
+} > "$W/manifest"
+cp "$W/unix" "$NEW.tmp"
+[ "$(sha "$NEW.tmp")" = "$OSHA" ] || { rm -f "$NEW.tmp"; fail "copy to $NEW.tmp"; }
+cp "$W/manifest" "$NEW.manifest.tmp"
+mv "$NEW.tmp" "$NEW"
+mv "$NEW.manifest.tmp" "$NEW.manifest"
+echo "[OK] stand/unix.new  sha256 $OSHA"
+echo "     boot it from pvmk's kernel chooser, or: boot UNIX_Root:/stand/unix.new"
+echo "     stand/unix stays the default until: $ME promote"
