@@ -73,7 +73,12 @@ earlier kit must define). `conflicts=` now also refuses a kit when an
 earlier kit's objects have the symbol: `z3660eth` and `z3660eth-int6`,
 `zz9000-z3660` and `z3660rtg` or `zz9000` never link together, in either
 order; a symbol two kits override is refused. Kits without these keys link
-byte for byte as before.
+byte for byte as before. The base step of `overrides=`/`keeps=` is
+`src/kit_override.py` (shipped in the vt040, audio and paula kits), which
+the AMIX Installer runs too: from amix-installer 0.9.5 on, its `kernel.py`
+links the same image as `kit-relink.sh` (24 kit combinations on a generic
+and on the profile's base byte-identical, 7 refused combinations refused by
+both; kits in the installer's order: storage, graphics, network, the rest).
 
 `zz9000-z3660` (the console font) and `audio` (Commodore's `audio.c`)
 contain objects made from the user's own `usr/sys`: `KIT.info commodore=`
@@ -149,20 +154,77 @@ result. 2026-12-02, `68040-ge2c19eea`:
 - no kernel line from the absent boards; `S97zenintr` sets INT6 (the
   `z3660eth_intr` symbol of the kit); the rc scripts' own zz9000/slink
   messages are userland;
-- `/dev/urandom` and `/dev/random` (48) read random bytes;
-- the device-node script then stopped making progress at different points
-  in different runs (a write to `/dev/urandom`, the first read, the first
-  `/dev/audio` open) and the z3660-variant kernel (`4baca894...`) stopped as
-  well with the same script (after `swap -l`), so this is not a kit
-  difference; it is open. `/dev/audio`, `/dev/paula`, `/dev/zz9000` and
-  `/dev/zen0` opens are not yet verified in the emulator.
+- the device nodes, from a guest script started by the test hook
+  (`68040-ge2c19eea`): `/dev/urandom` and `/dev/random` (48) read, a write
+  to `/dev/urandom` and 256 KB of reads pass; `/dev/paula` (53) opens, a
+  second open is refused while it is open, `/dev/audio` (46) is refused
+  while `/dev/paula` is open and opens before and after (the exclusion);
+  `/dev/zen0` (51) refuses the open without a board; `/dev/zz9000` (49)
+  opens without a board, as the same driver in m6-msp does (the open does
+  not probe; its ioctls do). Then `shutdown -i0` halts cleanly.
+
+The earlier stalls had one cause: the stock audio driver's first open
+(`audio.c`, the channel set-up) busy-waits for each channel's DMA-done bit
+in INTREQR with no timeout (Commodore's own `<IMPLEMENT>` note), and FS-UAE
+run with `--uae_sound_output=none` (amixemu.py's default) never sets it, so
+the kernel spins at the open and everything stops. The z3660-variant
+kernel stops the same way with the same script; the log lines that seemed
+to stop at `/dev/random` were only not flushed yet (the console shows the
+stop at the `/dev/audio` open). Audio tests in FS-UAE need
+`--uae=--uae_sound_output=interrupts`; a real A3000 always sets the bit.
+
+## Packages: kits installed, kernel relinked
+
+What goes where, so that a kit package changes the kernel without anything
+Commodore's being shipped and without touching `/stand/unix` or pvmk:
+
+| Piece | Where | From |
+|---|---|---|
+| machine profile | `/etc/amix/kernel/profile.conf` | package `system/kernel-a3000-z3660-528m` (amix-userland), = `profiles/a3000-z3660-528m.conf` of a pinned commit; requires the shippable kits |
+| shippable kits | `/usr/lib/amix/kits/040/<id>/` | one package each, `driver/<id>`: z3660scsi, z3660eth-int6, vt040, paula, random (`make-rules/kernelkit.mk`: the kit's `make-kit-040.sh` from a pinned commit, `git archive`) |
+| Commodore-derived kits | `/var/amix/kits/040/<id>/` | made on the user's host from the user's `usr/sys` (zz9000-z3660: the console font; audio: `audio.c`), never packaged (`KIT.info commodore=`; `kernelkit.mk` refuses them) |
+| kernel base | `/stand/unix.base`, `.info` | made once on the user's host by `amix-kernel-040` with the profile's `base.*` options from the user's stock kernel, never packaged |
+| new kernel | `/stand/unix.new`, `/stand/unix.new.manifest` | `tools/amix-kernel-relink` |
+| running kernel | `/stand/unix` (m6-msp), the pvmk default | untouched until `amix-kernel-relink promote` |
+
+`amix-kernel-relink [-R ROOT] relink` checks the profile, the base's `.info`
+against the profile's base options, every kit against its `KIT.sha256`, then
+links with `kit-relink.sh` and writes `unix.new` and its manifest (profile and
+base hashes, each kit's version and `KIT.sha256` digest, host-made kits
+marked, the image's sha256) as `.tmp`, checked, renamed. `status` shows what
+is installed; `promote` (after `unix.new` has booted and been checked) makes
+it `/stand/unix`, keeps the old one as `/stand/unix.prev`, and refuses a
+`unix.new` that its manifest does not name.
+
+The link needs GNU ld 2.8.1 (`m68k-cbm-sysv4-ld`), which AMIX does not have
+natively, and `pkg` has no install actions: the relink runs on the host
+against the image (`-R`), and on the box through the box lock (sync the
+profile, base and kits down, relink, put `unix.new` and its manifest up as
+`.new`, sha256, `mv`). A native binutils 2.8.1 for AMIX would let it run on
+the box after `pkg install`.
+
+pvmk is not changed. Its kernel chooser lists every kernel in `/stand` on
+the AMIX roots, so `unix.new` is bootable at once (or `boot
+UNIX_Root:/stand/unix.new` at its shell); the default entry stays
+`/stand/unix`. A named second menu entry needs a new pvmk boot volume
+(`mkadf` with the edited `pvmk.conf`, then `mkhdf ... pvbb` or `update
+ser:` from the pvmk shell), the HD boot block form: a pvmk change of its
+own, tested in FS-UAE first, not part of a kernel package.
+
+Tested on the PC (2026-12-02): the five kit packages and the profile package
+built from amix-gate `289cf93`, published to a scratch repository with
+`amix-publish`, installed with the host build of `pkg` into an image root;
+with the host-made base and the two host kits added, `amix-kernel-relink -R`
+gave the image `kit-relink.sh` and the AMIX Installer give for the profile
+(sha256 `634a0d90...`), `stand/unix` unchanged; a missing kit and a changed
+kit file are refused; `promote` on a copy. That `unix.new` (root restamped
+to `c6d0` for the emulator) boots in FS-UAE and passes the device-node
+script above (with `--uae_sound_output=interrupts`), then halts cleanly.
 
 ## Before a box test
 
-- The installer's `kernel.py` (amix-userland) must learn `overrides=`,
-  `keeps=`, `requires=` and the kit-against-kit `conflicts=` before it can
-  link `vt040`, `audio` and `paula`.
-- A kernel package per profile (plan H.4): `/stand/unix.new`,
-  `/stand/unix.manifest`, a second pvmk entry; m6-msp stays the default.
-- The boot steps of `kernel-boot-step-by-step` (`-m #128`, then 256, then
-  528 MB), with the serial catcher armed.
+- Boot `unix.new` in FS-UAE from the chooser path, then on the box from
+  pvmk's chooser, in the steps of `kernel-boot-step-by-step` (`-m #128`,
+  256, then 528 MB), with the serial catcher armed; m6-msp stays the
+  default.
+- Publish the packages only from pushed commits (amix-gate pins).
