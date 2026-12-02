@@ -9,6 +9,8 @@
 #   paula_040.o             src/paula.c, -m68040 against the Model-B headers
 #   paula_pad.o             pads the kernel's .data back to a multiple of 4
 #   patch_paula_cdevsw.py   cdevsw[53] d_open/d_close/d_ioctl (asserting nodev)
+#   kit_override.py         the base step of overrides= (port/src): weakens
+#                           the replaced symbols (keeps=: *_stock names)
 #   patch_io_init.py        (unused by this kit: no init; for the chain of the
 #                           kits linked with it, as in every kit)
 #   check_relink_relocs.py  the loader's relocation check
@@ -47,13 +49,13 @@ echo "[OK] defines $D; $SR SR writes"
 kit_pad "$B/paula_040.o" "$B/paula_pad.o"
 
 rm -rf "$OUT"; mkdir -p "$OUT"
-cp "$B/paula_040.o" "$B/paula_pad.o" "$HERE/src/patch_paula_cdevsw.py" "$KIT_IOINIT" "$KIT_RELOCS" "$OUT/"
+cp "$B/paula_040.o" "$B/paula_pad.o" "$HERE/src/patch_paula_cdevsw.py" "$KIT_IOINIT" "$KIT_RELOCS" "$KIT_OVERRIDE" "$OUT/"
 cp "$HERE/../LICENSE" "$OUT/LICENSE.paula"
 kit_info "$OUT" id=paula version=$VERSION major=53 node=/dev/paula line=040 init= intr= \
 	"entries=paulaopen paulaclose paulaioctl" overrides=aciaaintr \
 	"requires=paula_busy audio_nopen kbintr parintr clock_int addupc_clk displaytype AllocMem FreeMem" \
 	streams=no
-kit_sums "$OUT" paula_040.o paula_pad.o patch_paula_cdevsw.py patch_io_init.py check_relink_relocs.py \
+kit_sums "$OUT" paula_040.o paula_pad.o patch_paula_cdevsw.py patch_io_init.py kit_override.py check_relink_relocs.py \
 	LICENSE.paula KIT.info
 rm -rf "$B"
 echo "[OK] paula kit $VERSION (040) in $OUT"

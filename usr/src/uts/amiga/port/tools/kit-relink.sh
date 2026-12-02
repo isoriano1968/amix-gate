@@ -35,7 +35,8 @@
 #     two kits override is refused; keeps= (a subset of overrides=) also
 #     names each replaced base body <sym>_stock, for a kit that calls it
 #     (vt040: DisplayScreen_stock ...).  The mechanism of the port's
-#     relink-040-vt.sh, -audio.sh and -paula.sh, done on a private copy;
+#     relink-040-vt.sh, -audio.sh and -paula.sh, done on a private copy by
+#     src/kit_override.py (the kit's copy first);
 #  4. every kit's patch_*.py in KIT.sha256 order, except patch_io_init.py and
 #     patch_int2.py;
 #  5. patch_int2.py OUT amixdrv_int2, once (when a kit has intr=); in the
@@ -57,7 +58,7 @@ BASE=$1; OUT=$2
 shift 2
 command -v m68k-cbm-sysv4-ld >/dev/null || { echo "no m68k-cbm-sysv4-ld on PATH"; exit 1; }
 for _p in m68k-elf m68k-linux-gnu; do
-	command -v $_p-nm >/dev/null 2>&1 && { NM=$_p-nm; READELF=$_p-readelf; OBJCOPY=$_p-objcopy; break; }
+	command -v $_p-nm >/dev/null 2>&1 && { NM=$_p-nm; READELF=$_p-readelf; break; }
 done
 [ -n "$NM" ] || { echo "no m68k ELF binutils"; exit 1; }
 info() { sed -n "s/^$2=//p" "$1/KIT.info"; }
@@ -71,7 +72,7 @@ fi
 $NM "$BASE" | grep -qE " T amixdrv_init$" && { echo "[FAIL] base already has a driver chain (amixdrv_init)"; exit 1; }
 T=$(mktemp -d "${TMPDIR:-/tmp}/kit-relink.XXXXXX")
 trap 'rm -rf "$T"' EXIT INT TERM
-OBJS=; INITS=; INTRS=; ENTRIES=; IOP=; I2P=; GOT=; OVR=; KEEP=; KSYMS=
+OBJS=; INITS=; INTRS=; ENTRIES=; IOP=; I2P=; GOT=; OVR=; KEEP=; KOV=
 # defined (not U) symbols of every kit object so far, any binding: conflicts=
 # and requires= look there as well as in the base
 : > "$T/kitsyms"
@@ -151,6 +152,7 @@ for K in "$@"; do
 	done
 	[ -n "$IOP" ] || [ ! -f "$K/patch_io_init.py" ] || IOP=$K/patch_io_init.py
 	[ -n "$I2P" ] || [ ! -f "$K/patch_int2.py" ] || I2P=$K/patch_int2.py
+	[ -z "$(info "$K" overrides)" ] || [ -n "$KOV" ] || [ ! -f "$K/kit_override.py" ] || KOV=$K/kit_override.py
 	echo "[*] kit $(info "$K" id) $(info "$K" version): major $(info "$K" major), $(info "$K" node)"
 done
 [ -n "$IOP" ] || IOP=$KIT_IOINIT
@@ -173,17 +175,13 @@ fi
 LBASE=$BASE
 if [ -n "$OVR" ]; then
 	# the base's definitions the kits replace: weakened on a private copy,
-	# kept bodies also named <sym>_stock
-	LBASE=$T/base; cp "$BASE" "$LBASE"; OC=
-	for o in $OVR; do OC="$OC --weaken-symbol $o"; done
-	for k in $KEEP; do
-		A=$($NM "$BASE" | awk -v s=$k '$2=="T" && $3==s {print $1}')
-		[ -n "$A" ] || { echo "[FAIL] keeps $k: not a .text symbol of the base"; exit 1; }
-		$NM "$BASE" | grep -qE " [TDBC] ${k}_stock\$" && { echo "[FAIL] base already has ${k}_stock"; exit 1; }
-		OC="$OC --add-symbol ${k}_stock=.text:0x$A,function,global"
-		ENTRIES="$ENTRIES ${k}_stock"
-	done
-	$OBJCOPY $OC "$LBASE"
+	# kept bodies also named <sym>_stock (kit_override.py: the overriding
+	# kit's copy, else the port's; the AMIX Installer runs the same script)
+	[ -n "$KOV" ] || KOV=$KIT_OVERRIDE
+	LBASE=$T/base; OC=
+	for o in $OVR; do OC="$OC --weaken $o"; done
+	for k in $KEEP; do OC="$OC --keep $k"; ENTRIES="$ENTRIES ${k}_stock"; done
+	python3 "$KOV" "$BASE" "$LBASE" $OC || { echo "[FAIL] kit_override.py"; exit 1; }
 	echo "[*] overridden in the base:$OVR${KEEP:+ (kept as *_stock:$KEEP)}"
 fi
 m68k-cbm-sysv4-ld -r -o "$OUT" "$LBASE" $OBJS

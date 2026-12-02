@@ -9,6 +9,8 @@
 #   vt040.o                 port/src/vt040.c, -m68040 against the Model-B
 #                           headers and the console's screen.h
 #   vt_pad.o                pads the kernel's .data back to a multiple of 4
+#   kit_override.py         the base step of overrides= (port/src): weakens
+#                           the replaced symbols (keeps=: *_stock names)
 #   patch_io_init.py        (unused by this kit: no init; for the chain of the
 #                           kits linked with it, as in every kit)
 #   check_relink_relocs.py  the loader's relocation check
@@ -50,11 +52,11 @@ echo "[OK] defines $D; imports $U"
 kit_pad "$B/vt040.o" "$B/vt_pad.o"
 
 rm -rf "$OUT"; mkdir -p "$OUT"
-cp "$B/vt040.o" "$B/vt_pad.o" "$KIT_IOINIT" "$KIT_RELOCS" "$OUT/"
+cp "$B/vt040.o" "$B/vt_pad.o" "$KIT_IOINIT" "$KIT_RELOCS" "$KIT_OVERRIDE" "$OUT/"
 kit_info "$OUT" id=vt040 version=$VERSION major= node= line=040 init= intr= entries= \
 	"overrides=DisplayScreen SelectScreen scrcon_put" "keeps=DisplayScreen SelectScreen scrcon_put" \
 	"requires=zz9000vtinfo zz9000vtpan zz9000vtdirty" conflicts=scrcon_put_stock streams=no
-kit_sums "$OUT" vt040.o vt_pad.o patch_io_init.py check_relink_relocs.py KIT.info
+kit_sums "$OUT" vt040.o vt_pad.o patch_io_init.py kit_override.py check_relink_relocs.py KIT.info
 rm -rf "$B"
 echo "[OK] vt040 kit $VERSION (040) in $OUT"
 cat "$OUT/KIT.info" "$OUT/KIT.sha256"

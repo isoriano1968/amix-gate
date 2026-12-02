@@ -14,6 +14,8 @@
 #                           io/paula/port/src/patch_audio_paula.py, compiled
 #                           -m68040 against the Model-B headers
 #   audio_pad.o             pads the kernel's .data back to a multiple of 4
+#   kit_override.py         the base step of overrides= (port/src): weakens
+#                           the replaced symbols (keeps=: *_stock names)
 #   patch_io_init.py        (unused by this kit: no init; for the chain of the
 #                           kits linked with it, as in every kit)
 #   check_relink_relocs.py  the loader's relocation check
@@ -64,11 +66,11 @@ echo "[OK] defines $D; $SR SR writes"
 kit_pad "$B/audio_040.o" "$B/audio_pad.o"
 
 rm -rf "$OUT"; mkdir -p "$OUT"
-cp "$B/audio_040.o" "$B/audio_pad.o" "$KIT_IOINIT" "$KIT_RELOCS" "$OUT/"
+cp "$B/audio_040.o" "$B/audio_pad.o" "$KIT_IOINIT" "$KIT_RELOCS" "$KIT_OVERRIDE" "$OUT/"
 kit_info "$OUT" id=audio version=$VERSION major=46 node=/dev/audio line=040 init= intr= \
 	"entries=paula_busy audio_nopen" "overrides=audioinfo audioinit audiointr" \
 	commodore=audio_040.o streams=yes
-kit_sums "$OUT" audio_040.o audio_pad.o patch_io_init.py check_relink_relocs.py KIT.info
+kit_sums "$OUT" audio_040.o audio_pad.o patch_io_init.py kit_override.py check_relink_relocs.py KIT.info
 rm -rf "$B"
 echo "[OK] audio kit $VERSION (040) in $OUT"
 cat "$OUT/KIT.info" "$OUT/KIT.sha256"

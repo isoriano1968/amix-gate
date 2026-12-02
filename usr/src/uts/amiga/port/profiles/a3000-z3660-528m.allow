@@ -19,6 +19,11 @@ startio
 # (its d_xhalt relocation moved there); m6-msp stores it at boot
 cdevsw
 cdevsw[51]
+# vt040's kept stock bodies: kit_override.py gives *_stock the body's size,
+# objcopy --add-symbol in relink-040-vt.sh gave 0
+DisplayScreen_stock
+SelectScreen_stock
+scrcon_put_stock
 # the SCSI and ethernet kits carry privately named dev_kvmap copies
 z3660scsi_kvmap
 z3660scsi_kvunmap

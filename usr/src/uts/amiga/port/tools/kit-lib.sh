@@ -23,6 +23,8 @@ KIT_STUB="$PORT/src/amixdrv_init.s.in"
 # the level-2 interrupt chain: kits with KIT.info intr= ship KIT_INT2
 KIT_INT2="$PORT/src/patch_int2.py"
 KIT_INT2STUB="$PORT/src/amixdrv_int2.s.in"
+# the base step of kits with KIT.info overrides=/keeps=: they ship it
+KIT_OVERRIDE="$PORT/src/kit_override.py"
 
 kit_env() {
 	if [ -f "$PORT/tools/config-load.sh" ] && [ -f "$PORT/config.sh" ]; then
