@@ -1,0 +1,150 @@
+#!/bin/sh
+# FS-UAE kernel test, started by the test hook in /etc/rc2.d on a THROWAWAY
+# COPY of the AMIX disk.  Logs to /root/fsuae-test.log (synced after every
+# line), stress-runs for STRESS_SECS, probes move16, then shuts down cleanly.
+PATH=/usr/bin:/usr/sbin:/sbin:/etc:/usr/ccs/bin:/usr/local/bin
+export PATH
+L=/root/fsuae-test.log
+T=/root/fsuae-t
+STRESS_SECS=@STRESS_SECS@
+
+log() {
+	echo "`date '+%H:%M:%S'` $*" >> $L
+	sync
+}
+run() {
+	echo "`date '+%H:%M:%S'` \$ $*" >> $L
+	sh -c "$*" >> $L 2>&1
+	echo "rc=$?" >> $L
+	sync
+}
+# wait for pid $1 up to $2 seconds; HANG + kill -9 if it is still there
+watch() {
+	n=0
+	while kill -0 $1 2>/dev/null
+	do
+		if [ $n -ge $2 ]
+		then
+			log "HANG: pid $1 ($3) still running after $2 s"
+			run "ps -elf | grep m16 | grep -v grep"
+			kill -9 $1
+			sleep 5
+			if kill -0 $1 2>/dev/null
+			then
+				log "pid $1 survives kill -9"
+			else
+				log "pid $1 gone after kill -9"
+			fi
+			return 1
+		fi
+		sleep 1
+		n=`expr $n + 1`
+	done
+	wait $1
+	log "$3 finished, rc=$? after ~$n s"
+	return 0
+}
+
+sleep 90
+RUN=`cat /root/fsuae-run 2>/dev/null`
+RUN=`expr 0$RUN + 1`
+echo $RUN > /root/fsuae-run
+log "=== RUN $RUN start"
+run "uname -a"
+run "who -r"
+run "swap -l"
+run "df -k /"
+run "ps -ef"
+run "/usr/sbin/prtconf 2>&1 | head -5"
+run "ls -l /dev/zz9000 /dev/zen0 /dev/z3660rtg 2>&1"
+run "tail -5 /var/log/bus-errors"
+run "fsck -F ufs -n /dev/rdsk/c6d0s1 2>&1 | tail -8"
+
+rm -rf $T
+mkdir $T
+cd $T
+cat > memhold.c <<'EOF'
+@MEMHOLD_C@
+EOF
+cat > forkstress.c <<'EOF'
+@FORKSTRESS_C@
+EOF
+cat > rlim.c <<'EOF'
+@RLIM_C@
+EOF
+cat > m16.uu <<'EOF'
+@M16_UU@
+EOF
+run "cd $T; uudecode m16.uu && ls -l m16 && sum m16"
+log "--- native cc"
+run "cd $T; cc -O -o memhold memhold.c && cc -O -o forkstress forkstress.c && ls -l memhold forkstress"
+run "$T/forkstress 50"
+run "$T/memhold 8 2"
+run "cd $T; cc -o rlim rlim.c && ./rlim"
+run "for m in 16 48 96; do $T/memhold \$m 1; done"
+
+log "--- file copy (32 MB)"
+run "cd $T; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do cat /stand/unix; done > big; ls -l big; sum big"
+run "cd $T; cp big big2 && cmp big big2 && sum big2 && rm big2"
+
+log "--- stress for $STRESS_SECS s"
+rm -f $T/stop
+(sleep $STRESS_SECS; touch $T/stop) &
+it=0
+fails=0
+while [ ! -f $T/stop ]
+do
+	it=`expr $it + 1`
+	pids=
+	for i in a b c d e f g h i j k l m n o p
+	do
+		$T/memhold 8 20 > $T/mh.$i 2>&1 &
+		pids="$pids $!"
+	done
+	$T/forkstress 200 > $T/fs 2>&1 || fails=`expr $fails + 1`
+	(cd $T; cc -O -o memhold2 memhold.c) > $T/cc 2>&1 || fails=`expr $fails + 1`
+	(cp $T/big $T/big2 && cmp $T/big $T/big2 && rm $T/big2) > $T/cp 2>&1 || fails=`expr $fails + 1`
+	sleep 25
+	swap -l > $T/sw 2>&1
+	for p in $pids
+	do
+		wait $p
+	done
+	for i in a b c d e f g h i j k l m n o p
+	do
+		grep 'bad 0$' $T/mh.$i > /dev/null || fails=`expr $fails + 1`
+	done
+	log "iter $it fails $fails: `cat $T/fs $T/cc $T/cp | tr '\012' ' '`; `cat $T/mh.? | grep -c 'bad 0$'` x bad 0; `tail -1 $T/sw`"
+done
+log "--- stress done: $it iterations, $fails failures"
+run "swap -l"
+run "ps -ef | wc -l"
+
+log "--- move16 (touched, fresh destination, fresh source)"
+for m in t d s
+do
+	$T/m16 $m 4 >> $L 2>&1 &
+	watch $! 60 "m16 $m 4"
+done
+log "--- move16 with 128 MB held (pages from the other regions)"
+for i in a b c d e f g h i j k l m n o p
+do
+	$T/memhold 8 150 > $T/mh.$i 2>&1 &
+done
+sleep 30
+run "swap -l"
+for m in t d s
+do
+	$T/m16 $m 4 >> $L 2>&1 &
+	watch $! 60 "m16 $m 4 (held)"
+done
+wait
+run "cat $T/mh.?"
+run "tail -5 /var/log/bus-errors"
+run "swap -l"
+
+log "=== RUN $RUN shutdown"
+cd /
+rm -rf $T
+sync
+/usr/sbin/shutdown -y -g0 -i0 >> $L 2>&1
