@@ -1,0 +1,154 @@
+#!/bin/sh
+# amix-kernel-profile -- a machine's 68040/68060 kernel from a pinned
+# amix-gate commit and a tracked machine profile: the base from
+# tools/amix-kernel-040, the profile's driver kits made by their
+# make-kit-040.sh scripts, linked by tools/kit-relink.sh, with a provenance
+# manifest.
+#
+#   amix-kernel-profile --profile NAME --amix-root DIR --netbsd TGZ
+#                       [--commit REV] [--gate DIR] [--ref KERNEL] [--keep]
+#                       BASE OUT
+#
+#   --profile NAME   port/profiles/NAME.conf, read from the commit (not from
+#                    the working tree)
+#   --commit REV     the amix-gate commit to build from (default HEAD); its
+#                    usr/src/uts/amiga is taken with `git archive`, so local
+#                    changes never reach the kernel
+#   --gate DIR       the amix-gate checkout (default: the one holding this
+#                    script)
+#   --amix-root DIR  an AMIX tree with usr/sys and usr/include (the user's
+#                    own, or amigaux/amix-system): the base's usr/sys and the
+#                    kits' AMIX_ROOT; kits marked commodore= are made from it
+#   --netbsd TGZ     the pinned NetBSD 10.1 syssrc.tgz (amix-kernel-040)
+#   --ref KERNEL     compare OUT with KERNEL (tools/kernel-compare.py,
+#                    with the profile's allow= list); a difference not
+#                    allowed fails the build.  KERNEL must have the
+#                    profile's ref.sha256
+#   --keep           keep the work directory
+#
+# BASE is a stock AMIX 2.1c /stand/unix (amix-kernel-040 checks it).
+# The build id is " 68040-g" + the first 8 hex digits of the commit, so
+# `uname -v` names the source.  Writes OUT and OUT.manifest (what a kernel
+# package installs as /stand/unix.manifest): profile and its sha256, gate
+# commit, compilers, the base's amix-kernel-040 .info, each kit's id,
+# version and KIT.sha256 digest, OUT's size and sha256, and the --ref
+# result.  The same commit, profile, BASE code and tools give the same OUT,
+# byte for byte.
+# Needs git, and what amix-kernel-040 and the kits need (m68k-cbm-sysv4-*,
+# m68k ELF binutils, python3, patch).
+set -e
+ME=$(basename "$0")
+HERE=$(cd "$(dirname "$0")" && pwd)
+PROFILE= REV=HEAD GATE= AROOT= TGZ= REF= KEEP=0
+while [ $# -gt 0 ]; do
+	case $1 in
+	--profile) PROFILE=$2; shift 2 ;;
+	--commit) REV=$2; shift 2 ;;
+	--gate) GATE=$(cd "$2" && pwd); shift 2 ;;
+	--amix-root) AROOT=$(cd "$2" && pwd); shift 2 ;;
+	--netbsd) TGZ=$2; shift 2 ;;
+	--ref) REF=$2; shift 2 ;;
+	--keep) KEEP=1; shift ;;
+	-h|--help) sed -n '2,/^set -e/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 0 ;;
+	-*) echo "$ME: unknown option $1" >&2; exit 2 ;;
+	*) break ;;
+	esac
+done
+[ $# -eq 2 ] && [ -n "$PROFILE" ] && [ -n "$AROOT" ] && [ -n "$TGZ" ] || {
+	echo "usage: $ME --profile NAME --amix-root DIR --netbsd TGZ [--commit REV] [--ref KERNEL] BASE OUT  (--help)" >&2; exit 2; }
+BASE=$1; OUT=$2
+fail() { echo "[FAIL] $*" >&2; exit 1; }
+sha() { if command -v sha256sum >/dev/null; then sha256sum "$1" | cut -d' ' -f1; else digest -a sha256 "$1"; fi; }
+[ -f "$BASE" ] || fail "no base kernel $BASE"
+[ -f "$TGZ" ] || fail "no $TGZ"
+[ -d "$AROOT/usr/sys/amiga" ] || fail "$AROOT has no usr/sys/amiga"
+[ -n "$GATE" ] || GATE=$(cd "$HERE" && git rev-parse --show-toplevel) || fail "not in a git checkout (--gate)"
+COMMIT=$(git -C "$GATE" rev-parse --verify "$REV^{commit}") || fail "no commit $REV in $GATE"
+
+W=${TMPDIR:-/tmp}/amix-kernel-profile.work
+LOCK=$W.lock
+mkdir "$LOCK" 2>/dev/null || fail "another $ME runs ($LOCK); remove it if not"
+cleanup() { [ "$KEEP" = 1 ] && echo "[*] work directory kept: $W" || rm -rf "$W"; rmdir "$LOCK" 2>/dev/null || true; }
+trap cleanup EXIT; trap 'exit 130' INT TERM
+rm -rf "$W"; mkdir -p "$W/gate" "$W/kits"
+git -C "$GATE" archive "$COMMIT" usr/src/uts/amiga | (cd "$W/gate" && tar xf -)
+A=$W/gate/usr/src/uts/amiga
+P=$A/port
+CONF=$P/profiles/$PROFILE.conf
+[ -f "$CONF" ] || fail "profile $PROFILE not in $COMMIT (port/profiles/$PROFILE.conf)"
+echo "[OK] amix-gate $COMMIT, profile $PROFILE ($(sha "$CONF"))"
+get() { sed -n "s/^$1=//p" "$CONF" | tail -1; }
+[ "$(get profile)" = "$PROFILE" ] || fail "$CONF names profile '$(get profile)'"
+[ "$(get line)" = 040 ] || fail "line=$(get line): this tool builds the 040 line"
+[ "$(get base.variant)" = generic ] || fail "base.variant must be generic (the kits bring the drivers)"
+
+# --- the base -----------------------------------------------------------------
+BID=g$(echo "$COMMIT" | cut -c1-8)
+set -- --variant generic --kvseg "$(get base.kvseg)" --buildid "$BID" --netbsd "$TGZ"
+[ "$(get base.serial)" = no ] && set -- "$@" --no-serial
+[ -n "$(get base.root-card)" ] && set -- "$@" --root-card "$(get base.root-card)" --root-unit "$(get base.root-unit)"
+[ -n "$(get base.cacr)" ] && set -- "$@" --cacr "$(get base.cacr)"
+echo "[*] base: amix-kernel-040 $*"
+sh "$P/tools/amix-kernel-040" "$@" "$BASE" "$W/base" > "$W/base.log" 2>&1 || { tail -30 "$W/base.log"; fail "amix-kernel-040"; }
+tail -1 "$W/base.log"
+
+# --- the kits -----------------------------------------------------------------
+KITS=
+sed -n 's/^kit=//p' "$CONF" > "$W/kits.lst"
+while read -r ID SCRIPT ARGS; do
+	[ -f "$A/$SCRIPT" ] || fail "kit $ID: no $SCRIPT"
+	echo "[*] kit $ID: $SCRIPT $ARGS"
+	# shellcheck disable=SC2086
+	AMIX_ROOT=$AROOT sh "$A/$SCRIPT" $ARGS "$W/kits/$ID" > "$W/kit-$ID.log" 2>&1 || {
+		tail -20 "$W/kit-$ID.log"; fail "kit $ID"; }
+	[ "$(sed -n 's/^id=//p' "$W/kits/$ID/KIT.info")" = "$ID" ] || fail "kit $ID: KIT.info id=$(sed -n 's/^id=//p' "$W/kits/$ID/KIT.info")"
+	KITS="$KITS $W/kits/$ID"
+done < "$W/kits.lst"
+[ -n "$KITS" ] || fail "the profile lists no kit"
+
+# --- link -----------------------------------------------------------------------
+echo "[*] kit-relink:$(for k in $KITS; do printf ' %s' "$(basename "$k")"; done)"
+# shellcheck disable=SC2086
+sh "$P/tools/kit-relink.sh" "$W/base" "$W/unix" $KITS > "$W/relink.log" 2>&1 || { tail -30 "$W/relink.log"; fail "kit-relink"; }
+grep -E "^\[OK\]|complaints" "$W/relink.log" | sed 's/^/    /'
+
+# --- the comparison -------------------------------------------------------------
+CMP=none
+if [ -n "$REF" ]; then
+	[ "$(sha "$REF")" = "$(get ref.sha256)" ] || fail "--ref $REF is not the profile's $(get ref.name) (sha256 $(get ref.sha256))"
+	ALLOW=$P/profiles/$(get allow)
+	if python3 -I "$P/tools/kernel-compare.py" --quiet --allow "$ALLOW" "$REF" "$W/unix" > "$W/compare.txt"; then
+		CMP="SAME as $(get ref.name) but for $(grep -c '\[allowed\]' "$W/compare.txt") allowed difference(s)"
+	else
+		grep -E "\[DIFF\]" "$W/compare.txt"; fail "differs from $(get ref.name) (allow list $(get allow))"
+	fi
+	echo "[OK] $CMP"
+fi
+
+cp "$W/unix" "$OUT"
+OSHA=$(sha "$OUT")
+{
+	echo "# $(basename "$OUT").manifest -- tools/amix-kernel-profile"
+	echo "profile=$PROFILE"
+	echo "profile_sha256=$(sha "$CONF")"
+	echo "gate_commit=$COMMIT"
+	echo "buildid=68040-$BID"
+	echo "cc_kernel=m68k-cbm-sysv4-gcc $(m68k-cbm-sysv4-gcc -v -E -x c /dev/null -o /dev/null 2>&1 | sed -n 's/^gcc version //p' | head -1)"
+	for p in m68k-elf m68k-linux-gnu; do
+		command -v $p-as >/dev/null 2>&1 && { echo "binutils_elf=$p $($p-as --version | head -1)"; break; }
+	done
+	echo "ld_kernel=$(m68k-cbm-sysv4-ld -v 2>&1 | head -1)"
+	sed 's/^/base./' "$W/base.info"
+	n=0
+	for k in $KITS; do
+		n=$((n + 1))
+		printf 'kit.%d=%s %s KIT.sha256=%s%s\n' $n "$(sed -n 's/^id=//p' "$k/KIT.info")" \
+			"$(sed -n 's/^version=//p' "$k/KIT.info")" "$(sha "$k/KIT.sha256")" \
+			"$(sed -n 's/^commodore=/ commodore=/p' "$k/KIT.info")"
+	done
+	echo "compare=$CMP"
+	echo "size=$(wc -c < "$OUT" | tr -d ' ')"
+	echo "sha256=$OSHA"
+} > "$OUT.manifest"
+[ -z "$REF" ] || cp "$W/compare.txt" "$OUT.compare"
+echo "[OK] $OUT  build id 68040-$BID  sha256 $OSHA"

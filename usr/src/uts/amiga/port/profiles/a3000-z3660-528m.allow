@@ -1,0 +1,56 @@
+# a3000-z3660-528m.allow -- the symbols in which the profile's kernel may
+# differ from m6-msp (tools/kernel-compare.py --allow).  Anything else is a
+# failed equivalence check.
+#
+# The kit model, not the drivers: io_init[0] -> amixdrv_init (parinit, then
+# the kits' inits) instead of the relink chain's parinit wrappers
+# (parinit -> zz9000init -> parinit_z3660 -> parinit_orig); the stock
+# parinit keeps its name.
+io_init
+amixdrv_init
+parinit
+parinit_orig
+parinit_z3660
+# z3660_glue040.s: the dd.c ordering island, never wired (Z3660_DD_ORDER
+# unset), and the startio it made global
+dd_startio_first
+startio
+# cdevsw[51]: the z3660eth kit stores d_str = z3660ethinfo in the image
+# (its d_xhalt relocation moved there); m6-msp stores it at boot
+cdevsw
+cdevsw[51]
+# the SCSI and ethernet kits carry privately named dev_kvmap copies
+z3660scsi_kvmap
+z3660scsi_kvunmap
+z3660eth_kvmap
+z3660eth_kvunmap
+z3660map
+z3660eth_map
+z3660eth_unmap
+#
+# The drivers since 2026-11-08 (Z3660-A3000-KERNEL.md, "How it differs
+# from m6-msp"): z3660net patch 0006 (ceb7857, silent without a board) ...
+z3660eth_absent
+z3660eth_autoconfig
+z3660eth_drain
+z3660eth_initialize
+z3660eth_rx_backlog_full
+z3660eth_rx_wedged
+z3660ethxmit
+# ... the silent zz9000 probe (02e4e48), RTGIOC_GETCAPS and the colour
+# modes per board row (4b2586f)
+zz9k_probe
+zz9k_getcaps
+zz9k_setmodehz
+zz9k_boardtab
+zz9k_getmodes
+zz9k_glyph
+zz9k_blit_copy
+zz9k_blit_fill
+zz9k_can_blit
+zz9k_console_start
+zz9000init
+zz9000ioctl
+zz9000mmap
+zz9000rw
+zz9000vtinfo
