@@ -24,15 +24,27 @@
 #     A kit whose KIT.info conflicts= names a symbol the base has (of any
 #     binding, local ones included) is refused: the base already drives that
 #     hardware (z3660rtg-040 on the z3660 variant, whose built-in zz9000
-#     driver has the Z3660 rows: conflicts=zz9k_regoff_z3660);
+#     driver has the Z3660 rows: conflicts=zz9k_regoff_z3660); so is one
+#     whose conflicts= names a symbol of an EARLIER kit's objects (no two
+#     drivers for one board, in either order);
+#     requires= symbols must be defined by the base or by an earlier kit
+#     (vt040 needs zz9000vtinfo, paula needs the audio kit's paula_busy);
+#     overrides= symbols are global definitions of the base that the kit's
+#     objects replace: the base copy is weakened before the link (its body
+#     stays, unreferenced), so every reference binds to the kit's; a symbol
+#     two kits override is refused; keeps= (a subset of overrides=) also
+#     names each replaced base body <sym>_stock, for a kit that calls it
+#     (vt040: DisplayScreen_stock ...).  The mechanism of the port's
+#     relink-040-vt.sh, -audio.sh and -paula.sh, done on a private copy;
 #  4. every kit's patch_*.py in KIT.sha256 order, except patch_io_init.py and
 #     patch_int2.py;
 #  5. patch_int2.py OUT amixdrv_int2, once (when a kit has intr=); in the
 #     z3660 port kernel it hooks in at z3660eth_p2_next and the stub's first
 #     call becomes that pointer's old target (z3660eth_none) instead of aenintr;
 #  6. patch_io_init.py OUT amixdrv_init, once;
-#  7. checks: every KIT.info entries= and provides= symbol, init and intr, and
-#     amixdrv_init/amixdrv_int2, defined exactly once; nothing unresolved; .text and .data
+#  7. checks: every KIT.info entries=, provides= and overrides= symbol, init
+#     and intr, each <keeps>_stock, and amixdrv_init/amixdrv_int2, defined
+#     exactly once (an override's weakened base copy does not count); nothing unresolved; .text and .data
 #     contiguous; .data a multiple of 4; check_relink_relocs.py (the loader's
 #     relocation pass).
 # BASE is only read.  Needs m68k-cbm-sysv4-{as,ld} and m68k ELF binutils.
@@ -45,7 +57,7 @@ BASE=$1; OUT=$2
 shift 2
 command -v m68k-cbm-sysv4-ld >/dev/null || { echo "no m68k-cbm-sysv4-ld on PATH"; exit 1; }
 for _p in m68k-elf m68k-linux-gnu; do
-	command -v $_p-nm >/dev/null 2>&1 && { NM=$_p-nm; READELF=$_p-readelf; break; }
+	command -v $_p-nm >/dev/null 2>&1 && { NM=$_p-nm; READELF=$_p-readelf; OBJCOPY=$_p-objcopy; break; }
 done
 [ -n "$NM" ] || { echo "no m68k ELF binutils"; exit 1; }
 info() { sed -n "s/^$2=//p" "$1/KIT.info"; }
@@ -59,7 +71,10 @@ fi
 $NM "$BASE" | grep -qE " T amixdrv_init$" && { echo "[FAIL] base already has a driver chain (amixdrv_init)"; exit 1; }
 T=$(mktemp -d "${TMPDIR:-/tmp}/kit-relink.XXXXXX")
 trap 'rm -rf "$T"' EXIT INT TERM
-OBJS=; INITS=; INTRS=; ENTRIES=; IOP=; I2P=; GOT=
+OBJS=; INITS=; INTRS=; ENTRIES=; IOP=; I2P=; GOT=; OVR=; KEEP=; KSYMS=
+# defined (not U) symbols of every kit object so far, any binding: conflicts=
+# and requires= look there as well as in the base
+: > "$T/kitsyms"
 for K in "$@"; do
 	[ -f "$K/KIT.sha256" ] && [ -f "$K/KIT.info" ] || { echo "[FAIL] $K: no KIT.sha256/KIT.info"; exit 1; }
 	grep -q " KIT.info$" "$K/KIT.sha256" || { echo "[FAIL] $K: KIT.info not in KIT.sha256"; exit 1; }
@@ -113,6 +128,26 @@ for K in "$@"; do
 	for c in $(info "$K" conflicts); do
 		$NM "$BASE" | awk '{print $NF}' | grep -qx "$c" &&
 			{ echo "[FAIL] $K: the base already drives this hardware ($c): kit $(info "$K" id) is not for it"; exit 1; }
+		grep -qx "$c" "$T/kitsyms" &&
+			{ echo "[FAIL] $K: an earlier kit already drives this hardware ($c): kit $(info "$K" id) is not for it"; exit 1; }
+	done
+	for r in $(info "$K" requires); do
+		$NM "$BASE" | grep -qE " [TDBC] $r\$" || grep -qx "$r" "$T/kitsyms" ||
+			{ echo "[FAIL] $K: needs $r, which neither the base nor an earlier kit defines"; exit 1; }
+	done
+	for o in $(info "$K" overrides); do
+		[ "$($NM "$BASE" | grep -cE " [TD] $o\$")" -eq 1 ] ||
+			{ echo "[FAIL] $K: overrides $o, which is not one global definition in the base"; exit 1; }
+		case " $OVR " in *" $o "*) echo "[FAIL] $K: $o is overridden by an earlier kit already"; exit 1 ;; esac
+		OVR="$OVR $o"
+	done
+	for k in $(info "$K" keeps); do
+		case " $(info "$K" overrides) " in *" $k "*) ;; *) echo "[FAIL] $K: keeps $k, not in its overrides="; exit 1 ;; esac
+		KEEP="$KEEP $k"
+	done
+	ENTRIES="$ENTRIES $(info "$K" overrides)"
+	for f in $(awk '$2 ~ /\.o$/ {print $2}' "$K/KIT.sha256"); do
+		$NM "$K/$f" | awk 'NF==3 {print $3}' >> "$T/kitsyms"
 	done
 	[ -n "$IOP" ] || [ ! -f "$K/patch_io_init.py" ] || IOP=$K/patch_io_init.py
 	[ -n "$I2P" ] || [ ! -f "$K/patch_int2.py" ] || I2P=$K/patch_int2.py
@@ -135,7 +170,23 @@ if [ -n "$INTRS" ]; then
 	OBJS="$OBJS $T/amixdrv_int2.o"
 	echo "[*] amixdrv_int2: aenintr,$(echo $INTRS | sed 's/ /, /g; s/^/ /')"
 fi
-m68k-cbm-sysv4-ld -r -o "$OUT" "$BASE" $OBJS
+LBASE=$BASE
+if [ -n "$OVR" ]; then
+	# the base's definitions the kits replace: weakened on a private copy,
+	# kept bodies also named <sym>_stock
+	LBASE=$T/base; cp "$BASE" "$LBASE"; OC=
+	for o in $OVR; do OC="$OC --weaken-symbol $o"; done
+	for k in $KEEP; do
+		A=$($NM "$BASE" | awk -v s=$k '$2=="T" && $3==s {print $1}')
+		[ -n "$A" ] || { echo "[FAIL] keeps $k: not a .text symbol of the base"; exit 1; }
+		$NM "$BASE" | grep -qE " [TDBC] ${k}_stock\$" && { echo "[FAIL] base already has ${k}_stock"; exit 1; }
+		OC="$OC --add-symbol ${k}_stock=.text:0x$A,function,global"
+		ENTRIES="$ENTRIES ${k}_stock"
+	done
+	$OBJCOPY $OC "$LBASE"
+	echo "[*] overridden in the base:$OVR${KEEP:+ (kept as *_stock:$KEEP)}"
+fi
+m68k-cbm-sysv4-ld -r -o "$OUT" "$LBASE" $OBJS
 for K in "$@"; do
 	for p in $(awk '$2 ~ /^patch_.*\.py$/ && $2 != "patch_io_init.py" && $2 != "patch_int2.py" {print $2}' "$K/KIT.sha256"); do
 		echo "[*] $p"; python3 "$K/$p" "$OUT"
