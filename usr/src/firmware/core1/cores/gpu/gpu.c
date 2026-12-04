@@ -16,11 +16,12 @@
 #include "zzav.h"
 #include "zzgl.h"
 #include "zzgl_dec.h"
+#include "zzfx.h"
 
 /* ztop shows this name for core 1 */
 #ifndef HB_COMBINED
 const char hb_core_name[16] = "gpu";
-const uint32_t hb_core_version = HB_VERSION(1, 1, 0);   /* cores/CHANGES.md */
+const uint32_t hb_core_version = HB_VERSION(1, 2, 0);   /* cores/CHANGES.md */
 const uint32_t hb_core_parts = HB_PART_GL;
 #endif
 
@@ -438,8 +439,6 @@ static void samp_stop(void)
     __asm__ volatile("mcr p15, 0, %0, c12, c0, 0\n isb" : : "r"((uint32_t)_vector_table));
 }
 
-void spook_frame(uint32_t *fb, int w, int h, float time, float beat);
-
 int hb_decode(const uint8_t *data, size_t size, int flags, hb_clock clock,
               void (*progress)(uint32_t frames), struct hb_result *r)
 {
@@ -465,7 +464,8 @@ int hb_decode(const uint8_t *data, size_t size, int flags, hb_clock clock,
     env.overlay = overlay;
     env.idle = idle;
     env.tick = tick;
-    env.effect = spook_frame;
+    env.effect = zzfx_frame;
+    env.effect_image = zzfx_image;
     env.expired = expired;
     memset(&snd, 0, sizeof(snd));
     ring_us = armgl_now_us();

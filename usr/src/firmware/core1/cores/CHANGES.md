@@ -30,6 +30,7 @@ here and in its source (`hb_core_version`).
 
 | version | date | commit | change |
 |---|---|---|---|
+| 1.6 | 2026-12-04 | | the Christmas demo's effect (ZFX_XMAS, zzgl/xmasfx.c): ZZ_EFFECT takes an effect word (none: the Halloween spook, as before), ZZ_EFFECT_IMAGE hands an effect its pictures |
 | 1.5 | 2026-12-04 | | HDMI sound only up to what the 060 wrote (ZB_SND_WR), silence after it: a killed program no longer leaves its last notes looping; a sound-only server whose program is gone (30 s without sound or commands, no frame drawn) ends by itself |
 | 1.4 | 2026-11-06 | b49d80f + versions | an even 2,3 cadence, faster pictures, a filtered stretch; reports its version and parts |
 | 1.3 | 2026-11-05 | 70660b7 | VLC-like frame timing; AC3, E-AC3, DTS, MP3, MP2 and Vorbis sound |
@@ -43,6 +44,7 @@ Versions 1.0 to 1.3 were named afterwards; those images report no version.
 
 | version | date | change |
 |---|---|---|
+| 1.2 | 2026-12-04 | the Christmas demo's effect, as amix 1.6 |
 | 1.1 | 2026-12-04 | the sound limit and the orphaned sound-only server's end, as amix 1.5 |
 | 1.0 | 2026-11-06 | first with a version: the GL server alone, 245 MiB heap |
 

@@ -26,8 +26,14 @@ int zzgl_open(const struct zzgl_transport *t, int w, int h, int depth, int stenc
 void zzgl_overlay(uint32_t pitch, uint32_t row0, uint32_t maxw, uint32_t maxh, int dbuf);
 void zzgl_swap(void);
 /* instead of drawing and swapping: core 1 computes the frame for this time;
-   beat: 0 to 1 within the music's beat */
+   beat: 0 to 1 within the music's beat (the Halloween intro's spook) */
 void zzgl_effect(float time, float beat);
+/* the same for effect (zzfx.h: ZFX_*), with its param (ZFX_XMAS: the
+   music's level, 0 to 1) */
+void zzgl_effect_run(int effect, float time, float param);
+/* a picture for effect (its slot), w x h RGBA bytes, top row first, kept by
+   core 1 for the session; 0 x 0 takes one away.  At most 1024 x 1024 */
+void zzgl_effect_image(int effect, int slot, int w, int h, const void *rgba);
 void zzgl_flush(void);
 /* words of zz3660 commands; _read: and wait for its n bytes */
 void zzgl_pipe(const uint32_t *words, unsigned n);

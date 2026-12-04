@@ -132,7 +132,10 @@ enum {
 };
 
 #define ZZ_PIPE 1001             /* zz3660: Gallium commands, words (drivers/zz3660/zz_proto.h) */
-#define ZZ_EFFECT 1000           /* time, beat (floats): core 1 draws a frame itself (spook.c) and shows it */
+#define ZZ_EFFECT 1000           /* time, param (floats) [, effect]: core 1 computes a frame of the effect
+                                    (zzfx.h: ZFX_SPOOK without the word, spook.c) and shows it */
+#define ZZ_EFFECT_IMAGE 1002     /* effect, slot, w, h, then w * h RGBA bytes, top row first: a picture
+                                    the effect keeps (0 x 0: none) */
 
 /* ZZ_DRAW's arrays: a word of flags, then per array in this order
    size, type, element count, bytes (padded to 4) */

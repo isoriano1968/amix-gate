@@ -40,7 +40,9 @@ build/%.o: %.c
 	@mkdir -p build
 	$(CC) $(CFLAGS) -c $< -o $@
 
-build/zzgl_dec.o: $(G)/zzgl/zzgl_dec.c $(G)/zzgl/zzgl.h $(G)/zzgl/gen/zzgl_gen_dec.h
+build/gpu.o: $(G)/zzgl/zzgl_dec.h $(G)/zzgl/zzfx.h
+
+build/zzgl_dec.o: $(G)/zzgl/zzgl_dec.c $(G)/zzgl/zzgl.h $(G)/zzgl/zzgl_dec.h $(G)/zzgl/gen/zzgl_gen_dec.h
 	@mkdir -p build
 	$(CC) $(CFLAGS) -c $< -o $@
 
@@ -52,11 +54,19 @@ build/spook.o: $(G)/zzgl/spook.c $(G)/zzgl/spook_font.h
 	@mkdir -p build
 	$(CC) $(CFLAGS) -O3 -c $< -o $@
 
+build/xmasfx.o: $(G)/zzgl/xmasfx.c $(G)/zzgl/zzfx.h
+	@mkdir -p build
+	$(CC) $(CFLAGS) -O3 -c $< -o $@
+
+build/zzfx.o: $(G)/zzgl/zzfx.c $(G)/zzgl/zzfx.h
+	@mkdir -p build
+	$(CC) $(CFLAGS) -c $< -o $@
+
 build/armgl_compat.o: $(G)/compat/arm/armgl_compat.c
 	@mkdir -p build
 	$(CC) $(CFLAGS) -I$(G)/compat/arm -c $< -o $@
 
-build/gpu.elf: build/arm_main.o build/gpu.o build/zzgl_dec.o build/spook.o build/armgl_compat.o build/xil-crt0.o $(G)/build/arm/libOSMesa.a
+build/gpu.elf: build/arm_main.o build/gpu.o build/zzgl_dec.o build/spook.o build/xmasfx.o build/zzfx.o build/armgl_compat.o build/xil-crt0.o $(G)/build/arm/libOSMesa.a
 	$(CXX) $(LDFLAGS) $^ $(LIBS) -o $@
 	$(SIZE) $@
 

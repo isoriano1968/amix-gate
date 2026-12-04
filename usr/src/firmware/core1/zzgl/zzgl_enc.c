@@ -886,6 +886,32 @@ zzgl_effect(float time, float beat)
 }
 
 void
+zzgl_effect_run(int effect, float time, float param)
+{
+   uint32_t *p = cmd(ZZ_EFFECT, 12);
+
+   p[0] = bef(time);
+   p[1] = bef(param);
+   p[2] = be32((uint32_t)effect);
+   frame_sent();
+}
+
+/* the bytes go as they are: RGBA in either order of words */
+void
+zzgl_effect_image(int effect, int slot, int w, int h, const void *rgba)
+{
+   uint32_t words[4];
+
+   if (w < 0 || h < 0 || w > 1024 || h > 1024 || (!rgba && w && h))
+      return;
+   words[0] = be32((uint32_t)effect);
+   words[1] = be32((uint32_t)slot);
+   words[2] = be32((uint32_t)w);
+   words[3] = be32((uint32_t)h);
+   cmd_big(ZZ_EFFECT_IMAGE, words, 4, rgba, (uint32_t)w * (uint32_t)h * 4);
+}
+
+void
 zzgl_close(void)
 {
    if (!T)

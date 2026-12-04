@@ -24,7 +24,7 @@ mkdir -p "$L/pkgconfig" "$I"
 m68k-elf-gcc -shared -Wl,-h,libzzgl.so.1 "$O"/*.o -o "$L/libzzgl.so.1"
 "$TOOLS/amix-fix-needed" "$L/libzzgl.so.1"
 ln -sf libzzgl.so.1 "$L/libzzgl.so"
-cp "$H/zzgl_enc.h" "$H/zzgl_platform.h" "$I/"
+cp "$H/zzgl_enc.h" "$H/zzgl_platform.h" "$H/zzfx.h" "$I/"
 cat > "$L/pkgconfig/zzgl.pc" <<P
 prefix=/usr/local
 libdir=\${prefix}/lib

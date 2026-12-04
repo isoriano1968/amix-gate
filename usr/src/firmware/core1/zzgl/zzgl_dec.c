@@ -360,13 +360,19 @@ command(uint32_t op, uint32_t n)
       blk_put(ZB_FRAMES, blk_get(ZB_FRAMES) + 1);
       break;
    case ZZ_EFFECT:
-      if (E->effect) {
-         E->effect((uint32_t *)fb, fb_w, fb_h, F(0), F(1));
+      /* halloween 1 sends no effect word: the spook */
+      if (E->effect && n >= 8) {
+         if (E->effect(n >= 12 ? (int)W(2) : 0, (uint32_t *)fb, fb_w, fb_h, F(0), F(1)) < 0)
+            blk_put(ZB_ERROR, op);
          E->present(fb, fb_w, fb_h);
          if (E->tick)
             E->tick();          /* one command is a whole frame: the sound can't wait for four */
       }
       blk_put(ZB_FRAMES, blk_get(ZB_FRAMES) + 1);
+      break;
+   case ZZ_EFFECT_IMAGE:
+      if (E->effect_image && n >= 16 && W(2) <= 1024 && W(3) <= 1024 && 16 + W(2) * W(3) * 4 <= n)
+         E->effect_image((int)W(0), (int)W(1), (int)W(2), (int)W(3), (const uint8_t *)(buf + 4));
       break;
    case ZZ_PIPE:
       zzp_exec(buf, n / 4, E->reply);

@@ -42,7 +42,7 @@ LWIP_SRCS := $(addprefix $(LWIP)/core/,init.c def.c dns.c inet_chksum.c ip.c mem
 LWIP_OBJS := $(patsubst $(LWIP)/%.c,build/lwip/%.o,$(LWIP_SRCS))
 
 OBJS    := build/arm_main.o build/amix.o build/gpu.o build/decode.o build/player.o \
-           build/zzgl_dec.o build/spook.o build/armgl_compat.o build/zzc_arm.o build/xil-crt0.o \
+           build/zzgl_dec.o build/spook.o build/xmasfx.o build/zzfx.o build/armgl_compat.o build/zzc_arm.o build/xil-crt0.o \
            build/c1netif.o build/netsrc.o $(LWIP_OBJS)
 
 all: build/z3660ARM_Core_amix.bin
@@ -77,7 +77,7 @@ build/netsrc.o: netsrc.c $(NB)/c1netif.h $(NB)/lwipopts.h $(HB)/zzav.h $(HB)/pla
 	$(CC) $(NETFLAGS) -c $< -o $@
 
 # the two jobs under their own names; amix.c's hb_decode chooses
-build/gpu.o: $(GPU)/gpu.c
+build/gpu.o: $(GPU)/gpu.c $(G)/zzgl/zzgl_dec.h $(G)/zzgl/zzfx.h
 	@mkdir -p build
 	$(CC) $(CFLAGS) -DHB_COMBINED -Dhb_decode=gl_hb_decode -c $< -o $@
 
@@ -90,7 +90,7 @@ build/player.o: $(HB)/player.c
 	@mkdir -p build
 	$(CC) $(HBFLAGS) -D'VQ_BYTES_MAX=(64 << 20)' -DAQ_MAX=40000 -c $< -o $@
 
-build/zzgl_dec.o: $(G)/zzgl/zzgl_dec.c $(G)/zzgl/zzgl.h $(G)/zzgl/gen/zzgl_gen_dec.h
+build/zzgl_dec.o: $(G)/zzgl/zzgl_dec.c $(G)/zzgl/zzgl.h $(G)/zzgl/zzgl_dec.h $(G)/zzgl/gen/zzgl_gen_dec.h
 	@mkdir -p build
 	$(CC) $(CFLAGS) -c $< -o $@
 
@@ -105,6 +105,14 @@ build/zzc_arm.o: $(G)/zzcrypto/zzc_arm.c $(G)/zzcrypto/zzcrypto.h
 build/spook.o: $(G)/zzgl/spook.c $(G)/zzgl/spook_font.h
 	@mkdir -p build
 	$(CC) $(CFLAGS) -O3 -c $< -o $@
+
+build/xmasfx.o: $(G)/zzgl/xmasfx.c $(G)/zzgl/zzfx.h
+	@mkdir -p build
+	$(CC) $(CFLAGS) -O3 -c $< -o $@
+
+build/zzfx.o: $(G)/zzgl/zzfx.c $(G)/zzgl/zzfx.h
+	@mkdir -p build
+	$(CC) $(CFLAGS) -c $< -o $@
 
 build/armgl_compat.o: $(G)/compat/arm/armgl_compat.c
 	@mkdir -p build

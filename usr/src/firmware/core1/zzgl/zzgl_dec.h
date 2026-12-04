@@ -19,9 +19,13 @@ struct zzgl_dec_env {
    void (*overlay)(uint32_t pitch, uint32_t row0, uint32_t maxw, uint32_t maxh, int dbuf);
    void (*idle)(void);          /* the ring is empty */
    void (*tick)(void);          /* every 4 commands, or NULL */
-   void (*effect)(uint32_t *fb, int w, int h, float time, float beat);     /* ZZ_EFFECT, or NULL */
+   /* ZZ_EFFECT: a frame of effect id (zzfx.h) into fb, 0 or -1 (no such
+      effect), or NULL */
+   int (*effect)(int id, uint32_t *fb, int w, int h, float time, float param);
    int (*expired)(void);        /* the ring is empty: nonzero ends the server as ZZ_CLOSE
                                    would (its 060 program is gone), or NULL */
+   /* ZZ_EFFECT_IMAGE: a picture for effect id, or NULL */
+   void (*effect_image)(int id, int slot, int w, int h, const uint8_t *rgba);
 };
 
 void zzgl_dec_init(const struct zzgl_dec_env *env);
