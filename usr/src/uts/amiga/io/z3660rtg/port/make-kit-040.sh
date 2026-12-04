@@ -1,9 +1,9 @@
 #!/bin/sh
-# make-kit-040.sh [--font | --compat49] [OUTDIR] -- the AMIX Installer's
+# make-kit-040.sh [--font] [OUTDIR] -- the AMIX Installer's
 # z3660rtg kit for the 68040/68060 PORT kernels (Model B, 4 KB pages):
 # /dev/z3660rtg (major 55), the Z3660 accelerator's RTG, for a generic-variant
 # kernel (tools/amix-kernel-040).  OUTDIR defaults to kit-040/ beside this
-# script (gitignored; kit-040-font/, kit-040-compat49/ for the other forms).
+# script (gitignored; kit-040-font/ for --font).
 #
 # --font: the z3660rtg-font kit, the same driver built with the console's
 # font (no -DZZ9K_NO_BUILTINFONT) plus sunfont.o (builtinfont[], made at kit
@@ -12,13 +12,6 @@
 # vt040 consoles in the 8x16 font instead of the 5x7 fallback glyphs.
 # Commodore's font: made on the user's host, never shipped prebuilt
 # (KIT.info commodore=sunfont.o).  The A3000 + Z3660 profile links this one.
-#
-# --compat49: the z3660rtg-compat49 kit, no object: cdevsw[49] (/dev/zz9000)
-# bound to the z3660rtg entry points as well (patch_z3660rtg_compat49.py),
-# for the userland that still opens /dev/zz9000; requires= the z3660rtg
-# driver (link it after z3660rtg or z3660rtg-font), refused next to any zz9000
-# driver (slot 49 must be nodev).  A transition kit: dropped from a profile
-# once its userland opens /dev/z3660rtg (docs/Z3660-DRIVER-NAMES.md).
 #
 # Source: src/zz9000.c and src/zz9000.h are amix-z3660rtg 1.0 as published
 # (github.com/jusii/amix-z3660rtg 91667de, MIT), pristine and checked against
@@ -64,7 +57,7 @@
 # patch(1).
 set -e
 FORM=
-case ${1:-} in --font|--compat49) FORM=${1#--}; shift ;; esac
+[ "${1:-}" = --font ] && { FORM=font; shift; }
 HERE=$(cd "$(dirname "$0")" && pwd)
 PORT=$(cd "$HERE/../../../port" && pwd)
 TOP=$(cd "$HERE/.." && pwd)
@@ -74,18 +67,6 @@ kit_env
 OUT=${1:-$HERE/kit-040${FORM:+-$FORM}}
 VERSION=0.2
 ENTRIES="z3660rtginit z3660rtgopen z3660rtgclose z3660rtgread z3660rtgwrite z3660rtgioctl z3660rtgmmap"
-if [ "$FORM" = compat49 ]; then
-	rm -rf "$OUT"; mkdir -p "$OUT"
-	cp "$HERE/src/patch_z3660rtg_cdevsw.py" "$OUT/z3660rtg_cdevsw.py"
-	cp "$HERE/src/patch_z3660rtg_compat49.py" "$KIT_IOINIT" "$KIT_RELOCS" "$OUT/"
-	kit_info "$OUT" id=z3660rtg-compat49 version=$VERSION major=49 node=/dev/zz9000 line=040 init= \
-		entries= "requires=$ENTRIES" "conflicts=zz9000init zz9000open" streams=no
-	kit_sums "$OUT" z3660rtg_cdevsw.py patch_z3660rtg_compat49.py patch_io_init.py \
-		check_relink_relocs.py KIT.info
-	echo "[OK] z3660rtg-compat49 kit $VERSION (040) in $OUT"
-	cat "$OUT/KIT.info" "$OUT/KIT.sha256"
-	exit 0
-fi
 UPSTREAM_COMMIT=91667dec985e32cf652104c1f4028ced924e8d48
 ZZ9000_C_SHA256=96a30b0a7438b130553527c7c760fa610979d03764d8ff0d29788007f24bf54d
 ZZ9000_H_SHA256=e5d05a9c087ed7127abc581e151b11ce782cb882e4eb155577c50124c296d8ad

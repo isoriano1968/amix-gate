@@ -100,15 +100,10 @@ z3660 variant (checked 2026-11-17; taken: 46 audio, 47 Hydra, 48 random,
 There is no 68030 kit: the Z3660 is a 68060 card, and the stock 68030
 kernel never runs on it.
 
-Two more forms of the same script (kit 0.2, `port/docs/Z3660-DRIVER-NAMES.md`):
-
-- `--font`: kit `z3660rtg-font`, the driver with the console's font
-  (`sunfont.o` from `$AMIX_ROOT`, `commodore=`: made on the user's host)
-  instead of the 5x7 fallback glyphs; the A3000 + Z3660 profile (rev 2)
-  links it.
-- `--compat49`: kit `z3660rtg-compat49`, no object: `cdevsw[49]`
-  (`/dev/zz9000`) bound to the z3660rtg entry points too, for the userland
-  that still opens `/dev/zz9000`; refused next to any zz9000 driver.
+One more form of the same script (kit 0.2, `port/docs/Z3660-DRIVER-NAMES.md`):
+`--font`, kit `z3660rtg-font`: the driver with the console's font
+(`sunfont.o` from `$AMIX_ROOT`, `commodore=`: made on the user's host)
+instead of the 5x7 fallback glyphs; the A3000 + Z3660 profile links it.
 
 `vt040` on this driver is the `vt040-z3660rtg` kit (`io/vt/port/make-kit-040.sh
 --rtg z3660rtg`).

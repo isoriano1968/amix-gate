@@ -1,10 +1,7 @@
 #!/usr/bin/env python3
-# patch_z3660rtg_cdevsw.py KERNEL [MAJOR] -- register /dev/z3660rtg (io/z3660rtg,
-# the Z3660 accelerator's RTG) as cdevsw[55] after z3660rtg_040.o has been ld
-# -r'd into a 68040/68060 port kernel (the AMIX Installer's z3660rtg-040 kit).
-# With MAJOR (49 only), the same entry points go into that slot as well: the
-# z3660rtg-compat49 kit's /dev/zz9000 alias for userland that still opens the
-# old node (patch_z3660rtg_compat49.py), refused when a zz9000 driver is in.  The
+# patch_z3660rtg_cdevsw.py KERNEL -- register /dev/z3660rtg (io/z3660rtg, the
+# Z3660 accelerator's RTG) as cdevsw[55] after z3660rtg_040.o has been ld -r'd
+# into a 68040/68060 port kernel (the AMIX Installer's z3660rtg-040 kit).  The
 # same relocation-retarget mechanism as patch_rtgfb_cdevsw.py: d_open, d_close,
 # d_read, d_write, d_ioctl and d_mmap of slot 55 carry R_68K_32 relocations to
 # `nodev` and are retargeted to z3660rtgopen/close/read/write/ioctl/mmap; the
@@ -25,10 +22,6 @@ import struct, sys
 KERNEL = sys.argv[1]
 R_68K_32 = 1
 CDEVSW_MAJOR = 55
-if len(sys.argv) > 2:
-    if sys.argv[2] != "49":
-        raise SystemExit("ABORT: the only alias major is 49 (/dev/zz9000), not %s" % sys.argv[2])
-    CDEVSW_MAJOR = 49
 ENTSIZE = 52                     # sizeof(struct cdevsw) on this kernel
 
 # (field index within the 52-byte entry, entry point): d_open .. d_mmap
@@ -113,8 +106,7 @@ def main():
                           % (CDEVSW_MAJOR, done, skip))
 
     open(KERNEL, "wb").write(b)
-    print("%s registered (cdevsw[%d]) -> z3660rtg* in %s"
-          % ("/dev/z3660rtg" if CDEVSW_MAJOR == 55 else "/dev/zz9000 alias", CDEVSW_MAJOR, KERNEL))
+    print("/dev/z3660rtg registered (cdevsw[%d], major %d) -> %s" % (CDEVSW_MAJOR, CDEVSW_MAJOR, KERNEL))
 
 
 main()

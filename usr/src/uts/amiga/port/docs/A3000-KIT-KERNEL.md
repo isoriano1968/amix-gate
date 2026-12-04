@@ -1,7 +1,7 @@
 # The A3000 + Z3660 kernel from driver kits
 
-Profile rev 2 replaces the RTG kit `zz9000-z3660` with the Z3660's own
-`z3660rtg-font` (+ `z3660rtg-compat49` for `/dev/zz9000`), `vt040` with
+Profile rev 3 replaces the RTG kit `zz9000-z3660` with the Z3660's own
+`z3660rtg-font` (`/dev/z3660rtg`; no `/dev/zz9000` any more), `vt040` with
 `vt040-z3660rtg`, and renames `z3660eth-int6` to `z3660net-int6`:
 `Z3660-DRIVER-NAMES.md`. What follows describes rev 1.
 

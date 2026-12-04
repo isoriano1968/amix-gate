@@ -60,13 +60,14 @@ zz9000mmap
 zz9000rw
 zz9000vtinfo
 #
-# rev 2: the RTG is the z3660rtg-font kit (io/z3660rtg: the same source,
+# rev 2 and 3: the RTG is the z3660rtg-font kit (io/z3660rtg: the same source,
 # Z3660 rows only, own names).  Its globals are read under m6-msp's names
 # (z3660rtgopen as zz9000open ...), so every function is compared with
 # m6-msp's zz9000 driver; what remains is patch 0009:
 rename zz9k_blit_ z3660rtg_blit_
 rename zz9000 z3660rtg
-# /dev/z3660rtg, major 55 (the z3660rtg-compat49 kit keeps cdevsw[49])
+# /dev/z3660rtg, major 55; major 49 (/dev/zz9000) is nodev (rev 3)
+cdevsw[49]
 cdevsw[55]
 # the ZZ9000 rows are gone
 zz9k_modes_zz9000
