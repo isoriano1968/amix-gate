@@ -7,15 +7,15 @@
 
 DEV=${ZZ9K_DEV-`rtgls -n any`}
 # Find zz9k_test without depending on where these tools were installed:
-# $ZZ9K_TEST first, then this script's own directory, then the two
-# conventional places (upstream's /usr/amiga/bin and the demo card's
-# /opt/amix/bin).  A script that hardcodes one of them breaks on a machine
+# $ZZ9K_TEST first, then this script's own directory, then the places
+# the tools are installed: amix-userland's rtg-tools package
+# (/usr/local/bin) and the demo card's /opt/amix/bin.  A script that hardcodes one of them breaks on a machine
 # that chose the other, which is exactly what happened on the demo card.
 mydir=`dirname "$0" 2>/dev/null`
 if [ -z "$mydir" ]; then
 	mydir=.
 fi
-for c in "$ZZ9K_TEST" "$mydir/zz9k_test" /usr/amiga/bin/zz9k_test /opt/amix/bin/zz9k_test; do
+for c in "$ZZ9K_TEST" "$mydir/zz9k_test" /usr/local/bin/zz9k_test /opt/amix/bin/zz9k_test; do
 	if [ -n "$c" ] && [ -x "$c" ]; then
 		ZZ9K_TEST=$c
 		break

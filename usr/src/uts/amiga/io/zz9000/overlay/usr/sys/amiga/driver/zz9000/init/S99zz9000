@@ -7,12 +7,11 @@
 # Install as /etc/rc2.d/S99zz9000, or into the equivalent AMIX run-level
 # directory used after filesystems and the normal console are initialized.
 
-PATH=/sbin:/usr/sbin:/usr/bin:/usr/amiga/bin:/usr/local/bin
+PATH=/sbin:/usr/sbin:/usr/bin:/usr/local/bin
 export PATH
 
-# zz9k_test: the rtg-tools package's (/usr/local/bin), else a hand install's
+# zz9k_test: the rtg-tools package's
 TEST=/usr/local/bin/zz9k_test
-[ -x $TEST ] || TEST=/usr/amiga/bin/zz9k_test
 
 case "$1" in
 ''|start)
