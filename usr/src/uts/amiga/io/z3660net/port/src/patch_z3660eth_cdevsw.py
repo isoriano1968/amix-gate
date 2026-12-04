@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # patch_z3660eth_cdevsw.py KERNEL -- register the Z3660 ethernet STREAMS
 # driver (struct streamtab z3660ethinfo) as cdevsw[51], /dev/zen0, after z3660eth_040.o
-# has been ld -r'd into a 68040/68060 port kernel (the AMIX Installer's z3660eth kit).
+# has been ld -r'd into a 68040/68060 port kernel (the AMIX Installer's z3660net kits).
 #
 # A STREAMS driver has no entry points in cdevsw: a kernel built from source
 # has, in master.d kernel.c,

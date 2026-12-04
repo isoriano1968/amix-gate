@@ -59,3 +59,21 @@ zz9000ioctl
 zz9000mmap
 zz9000rw
 zz9000vtinfo
+#
+# rev 2: the RTG is the z3660rtg-font kit (io/z3660rtg: the same source,
+# Z3660 rows only, own names).  Its globals are read under m6-msp's names
+# (z3660rtgopen as zz9000open ...), so every function is compared with
+# m6-msp's zz9000 driver; what remains is patch 0009:
+rename zz9k_blit_ z3660rtg_blit_
+rename zz9000 z3660rtg
+# /dev/z3660rtg, major 55 (the z3660rtg-compat49 kit keeps cdevsw[49])
+cdevsw[55]
+# the ZZ9000 rows are gone
+zz9k_modes_zz9000
+zz9k_regoff_zz9000
+# the fixed window bprobe()d (zz9k_attach); console lines say "z3660rtg:"
+# (string offsets in zz9k_attach_kv, zz9k_console_test, zz9k_vt_map)
+zz9k_attach
+zz9k_attach_kv
+zz9k_console_test
+zz9k_vt_map

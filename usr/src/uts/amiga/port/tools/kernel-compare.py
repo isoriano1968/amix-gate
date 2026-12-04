@@ -22,7 +22,12 @@ moves everything after it), so nothing is compared by address:
 
 Prints a report; exits 0 when nothing differs except what --allow lists
 (one symbol name per line, '#' comments; a difference of a listed symbol is
-reported as "allowed").  Needs only python3.
+reported as "allowed").  An allow-file line "rename OLD NEW" compares a
+driver renamed between the two: every symbol of NEW's kernel whose name
+starts with NEW is read as OLD + the rest (z3660rtgopen as zz9000open, in
+the symbol lists, the bodies, the relocation targets and the switches), so
+the renamed driver is compared function by function with REF's.  Needs
+only python3.
 """
 import struct
 import sys
@@ -40,7 +45,7 @@ def i32(b, o): return struct.unpack(">i", b[o:o + 4])[0]
 
 
 class Kernel(object):
-    def __init__(self, path):
+    def __init__(self, path, renames=()):
         self.path = path
         b = self.b = open(path, "rb").read()
         so, se, sn, ss = u32(b, 32), u16(b, 46), u16(b, 48), u16(b, 50)
@@ -60,7 +65,12 @@ class Kernel(object):
         for i in range(st["size"] // st["entsize"]):
             o = st["offset"] + i * st["entsize"]
             n = u32(b, o)
-            self.syms.append(dict(i=i, name=b[stro + n:b.index(b"\0", stro + n)].decode("latin1"),
+            name = b[stro + n:b.index(b"\0", stro + n)].decode("latin1")
+            for old, new in renames:
+                if name.startswith(new):
+                    name = old + name[len(new):]
+                    break
+            self.syms.append(dict(i=i, name=name,
                                   value=u32(b, o + 4), size=u32(b, o + 8), type=b[o + 12] & 15,
                                   bind=b[o + 12] >> 4, shndx=u16(b, o + 14)))
         # named symbols per section, sorted, for resolving section-relative targets
@@ -273,16 +283,24 @@ def main():
     quiet = "--quiet" in args
     args = [a for a in args if a != "--quiet"]
     allow = set()
+    renames = []
     if "--allow" in args:
         i = args.index("--allow")
         for line in open(args[i + 1]):
             line = line.split("#")[0].strip()
-            if line:
+            if line.startswith("rename "):
+                w = line.split()
+                if len(w) != 3:
+                    sys.exit("bad allow line: %s" % line)
+                renames.append((w[1], w[2]))
+            elif line:
                 allow.add(line)
         del args[i:i + 2]
     if len(args) != 2:
         sys.exit(__doc__)
-    A, B = Kernel(args[0]), Kernel(args[1])
+    A, B = Kernel(args[0]), Kernel(args[1], renames)
+    for old, new in renames:
+        print("RENAME NEW %s* read as %s*" % (new, old))
     bad = 0
 
     def report(kind, name, text):

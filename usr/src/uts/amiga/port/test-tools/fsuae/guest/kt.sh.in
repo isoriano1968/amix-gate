@@ -57,6 +57,9 @@ run "df -k /"
 run "ps -ef"
 run "/usr/sbin/prtconf 2>&1 | head -5"
 run "ls -l /dev/zz9000 /dev/zen0 /dev/z3660rtg 2>&1"
+# the RTG nodes (no board in FS-UAE): /dev/z3660rtg made here when the disk
+# lacks it; each node's open and RTGIOC_GETCAPS further down (rtgnode)
+[ -c /dev/z3660rtg ] || run "mknod /dev/z3660rtg c 55 0 && chmod 666 /dev/z3660rtg"
 run "tail -5 /var/log/bus-errors"
 run "fsck -F ufs -n /dev/rdsk/c6d0s1 2>&1 | tail -8"
 
@@ -72,6 +75,9 @@ EOF
 cat > rlim.c <<'EOF'
 @RLIM_C@
 EOF
+cat > rtgnode.c <<'EOF'
+@RTGNODE_C@
+EOF
 cat > m16.uu <<'EOF'
 @M16_UU@
 EOF
@@ -81,6 +87,7 @@ run "cd $T; cc -O -o memhold memhold.c && cc -O -o forkstress forkstress.c && ls
 run "$T/forkstress 50"
 run "$T/memhold 8 2"
 run "cd $T; cc -o rlim rlim.c && ./rlim"
+run "cd $T; cc -o rtgnode rtgnode.c && ./rtgnode /dev/z3660rtg /dev/zz9000"
 run "for m in 16 48 96; do $T/memhold \$m 1; done"
 
 log "--- file copy (32 MB)"

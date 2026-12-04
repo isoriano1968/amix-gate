@@ -16,6 +16,7 @@ for i in range(0, len(data), 45):
 uu += ["`", "end"]
 s = open(os.path.join(d, "kt.sh.in")).read().replace("@STRESS_SECS@", sys.argv[1])
 s = s.replace("@M16_UU@", "\n".join(uu))
-for k, f in (("@MEMHOLD_C@", "memhold.c"), ("@FORKSTRESS_C@", "forkstress.c"), ("@RLIM_C@", "rlim.c")):
+for k, f in (("@MEMHOLD_C@", "memhold.c"), ("@FORKSTRESS_C@", "forkstress.c"), ("@RLIM_C@", "rlim.c"),
+             ("@RTGNODE_C@", "rtgnode.c")):
     s = s.replace(k, open(os.path.join(d, f)).read().rstrip("\n"))
 open(sys.argv[2], "w").write(s)

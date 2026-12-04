@@ -1,5 +1,10 @@
 # The A3000 + Z3660 kernel from driver kits
 
+Profile rev 2 replaces the RTG kit `zz9000-z3660` with the Z3660's own
+`z3660rtg-font` (+ `z3660rtg-compat49` for `/dev/zz9000`), `vt040` with
+`vt040-z3660rtg`, and renames `z3660eth-int6` to `z3660net-int6`:
+`Z3660-DRIVER-NAMES.md`. What follows describes rev 1.
+
 The A3000 runs `m6-msp` (`68060-1108-0653`, sha256 `7e23e005...`), made by the
 relink chain `tools/amix-kernel-040 --variant z3660` (see
 `Z3660-A3000-KERNEL.md`). This document moves that kernel to the driver

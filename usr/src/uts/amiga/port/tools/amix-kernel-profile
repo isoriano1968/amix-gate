@@ -76,8 +76,8 @@ A=$W/gate/usr/src/uts/amiga
 P=$A/port
 CONF=$P/profiles/$PROFILE.conf
 [ -f "$CONF" ] || fail "profile $PROFILE not in $COMMIT (port/profiles/$PROFILE.conf)"
-echo "[OK] amix-gate $COMMIT, profile $PROFILE ($(sha "$CONF"))"
 get() { sed -n "s/^$1=//p" "$CONF" | tail -1; }
+echo "[OK] amix-gate $COMMIT, profile $PROFILE$([ -z "$(get rev)" ] || echo " rev $(get rev)") ($(sha "$CONF"))"
 [ "$(get profile)" = "$PROFILE" ] || fail "$CONF names profile '$(get profile)'"
 [ "$(get line)" = 040 ] || fail "line=$(get line): this tool builds the 040 line"
 [ "$(get base.variant)" = generic ] || fail "base.variant must be generic (the kits bring the drivers)"
@@ -131,6 +131,7 @@ OSHA=$(sha "$OUT")
 	echo "# $(basename "$OUT").manifest -- tools/amix-kernel-profile"
 	echo "profile=$PROFILE"
 	echo "profile_sha256=$(sha "$CONF")"
+	[ -z "$(get rev)" ] || echo "profile_rev=$(get rev)"
 	echo "gate_commit=$COMMIT"
 	echo "buildid=68040-$BID"
 	echo "cc_kernel=m68k-cbm-sysv4-gcc $(m68k-cbm-sysv4-gcc -v -E -x c /dev/null -o /dev/null 2>&1 | sed -n 's/^gcc version //p' | head -1)"

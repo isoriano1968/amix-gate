@@ -1,7 +1,11 @@
 #!/bin/sh
-# make-kit-040.sh [--int6] [OUTDIR] -- the AMIX Installer's z3660eth kit for the
+# make-kit-040.sh [--int6] [OUTDIR] -- the AMIX Installer's z3660net kit for the
 # 68040/68060 PORT kernels (Model B, 4 KB pages): the Z3660's ethernet as the
-# STREAMS DLPI driver z3660ethinfo, /dev/zen0 (major 51).  The Z3660 is a
+# STREAMS DLPI driver z3660ethinfo, /dev/zen0 (major 51).  The kit is named
+# after the driver (io/z3660net, amix-z3660net); its code keeps upstream's
+# z3660eth* symbols (S97zenintr writes z3660eth_intr through /dev/kmem), its
+# lines say "zen:" and the interface stays zen0 (docs/Z3660-DRIVER-NAMES.md).
+# Up to version 0.1 the kits were called z3660eth and z3660eth-int6.  The Z3660 is a
 # 68060 accelerator, so there is no 68030 kit.  OUTDIR defaults to kit-040/
 # beside this script (gitignored).
 #
@@ -32,7 +36,7 @@
 # chain (port/src/patch_int2.py, KIT.info intr=) and a level-6 chain, and is
 # opt-in on the box anyway (zenintr).
 #
-# --int6: the z3660eth-int6 kit, the driver of the A3000 + Z3660 kernel with
+# --int6: the z3660net-int6 kit, the driver of the A3000 + Z3660 kernel with
 # that INT6 receive (OUTDIR default kit-040-int6/): the same object built
 # with -DZ3660ETH_STATIC_INTR (wrappers z3660eth_p6/z3660eth_p2, polled
 # until z3660eth_intr is 6 in /dev/kmem, S97zenintr), plus
@@ -63,13 +67,13 @@ SRC=$(cd "$HERE/../src" && pwd)
 . "$PORT/tools/kit-lib.sh"
 kit_env
 if [ $INT6 = 1 ]; then
-	OUT=${1:-$HERE/kit-040-int6}; ID=z3660eth-int6; XCF=-DZ3660ETH_STATIC_INTR
+	OUT=${1:-$HERE/kit-040-int6}; ID=z3660net-int6; XCF=-DZ3660ETH_STATIC_INTR
 else
-	OUT=${1:-$HERE/kit-040}; ID=z3660eth; XCF=
+	OUT=${1:-$HERE/kit-040}; ID=z3660net; XCF=
 fi
-VERSION=0.1
+VERSION=0.2
 
-B="$HERE/build/z3660ethkit040"; rm -rf "$B"; mkdir -p "$B/src"
+B="$HERE/build/z3660netkit040"; rm -rf "$B"; mkdir -p "$B/src"
 cp "$SRC/z3660eth.c" "$SRC/z3660eth.h" "$SRC/z3660ethuser.h" "$B/src/"
 for p in "$HERE"/patches/*.patch; do
 	(cd "$B" && patch -p1 -s --no-backup-if-mismatch < "$p") || {
