@@ -10,7 +10,9 @@
 PATH=/sbin:/usr/sbin:/usr/bin:/usr/amiga/bin:/usr/local/bin
 export PATH
 
-TEST=/usr/amiga/bin/zz9k_test
+# zz9k_test: the rtg-tools package's (/usr/local/bin), else a hand install's
+TEST=/usr/local/bin/zz9k_test
+[ -x $TEST ] || TEST=/usr/amiga/bin/zz9k_test
 
 case "$1" in
 ''|start)
