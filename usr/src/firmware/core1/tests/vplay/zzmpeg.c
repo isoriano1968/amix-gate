@@ -35,6 +35,7 @@
 #include <sys/mman.h>
 #include <sys/ioctl.h>
 #include <sys/time.h>
+#include <amix/rtgdev.h>
 
 /* the AMIX zz9000 driver (zz9000.h) */
 #define ZZ9K_IOC            ('Z' << 8)
@@ -188,9 +189,9 @@ int main(int argc, char **argv)
         return 1;
     }
     lseek(f, 0L, SEEK_SET);
-    fd = open("/dev/zz9000", O_RDWR);
+    fd = rtgdev_open(RTGDEV_Z3660, O_RDWR, 0);
     if (fd < 0 || ioctl(fd, ZZ9KIOC_GETINFO, &info) < 0) {
-        perror("/dev/zz9000");
+        rtgdev_perror(0, RTGDEV_Z3660);
         return 1;
     }
     /* info.board_size is the framebuffer's part only; with ZZ9K_MAP_BOARD

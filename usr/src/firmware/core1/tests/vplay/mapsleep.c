@@ -7,6 +7,7 @@
 #include <sys/types.h>
 #include <sys/mman.h>
 #include <sys/times.h>
+#include <amix/rtgdev.h>
 
 int main(int argc, char **argv)
 {
@@ -16,7 +17,7 @@ int main(int argc, char **argv)
     volatile unsigned char *p = 0;
 
     if (strcmp(m, "none"))
-        fd = open("/dev/zz9000", O_RDWR);
+        fd = rtgdev_open(RTGDEV_Z3660, O_RDWR, 0);
     if (!strcmp(m, "map") || !strcmp(m, "touch")) {
         p = (volatile unsigned char *)mmap(0, 0x101000, PROT_READ | PROT_WRITE, MAP_SHARED, fd, (off_t)0x7800000);
         if (p == (volatile unsigned char *)-1) { perror("mmap"); return 1; }

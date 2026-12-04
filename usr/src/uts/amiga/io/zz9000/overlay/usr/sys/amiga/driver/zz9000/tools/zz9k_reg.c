@@ -1,8 +1,8 @@
 /*
  * zz9k_reg.c - raw register peek/poke through ZZ9KIOC_GETREG/SETREG.
  *
- *   zz9k_reg /dev/zz9000 get <offset>
- *   zz9k_reg /dev/zz9000 set <offset> <value>
+ *   zz9k_reg /dev/z3660rtg get <offset>
+ *   zz9k_reg /dev/z3660rtg set <offset> <value>
  *
  * Offsets and values are hex.  A 16-bit lane is read or written; on a
  * board with 32-bit registers a set of the HI lane (offset & 2 == 0) is
@@ -45,7 +45,7 @@ char **argv;
     struct zz9k_reg zr;
 
     if (argc < 4) {
-        printf("usage: zz9k_reg /dev/zz9000 get <hexoff> | set <hexoff> <hexval>\n");
+        printf("usage: zz9k_reg /dev/z3660rtg get <hexoff> | set <hexoff> <hexval>\n");
         return 2;
     }
     fd = open(argv[1], O_RDWR);
@@ -71,7 +71,7 @@ char **argv;
         }
         printf("reg 0x%04x <= 0x%04x\n", zr.offset, zr.value);
     } else {
-        printf("usage: zz9k_reg /dev/zz9000 get <hexoff> | set <hexoff> <hexval>\n");
+        printf("usage: zz9k_reg /dev/z3660rtg get <hexoff> | set <hexoff> <hexval>\n");
         close(fd);
         return 2;
     }

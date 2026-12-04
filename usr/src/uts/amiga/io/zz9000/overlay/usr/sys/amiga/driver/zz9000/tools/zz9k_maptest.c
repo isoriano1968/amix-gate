@@ -1,7 +1,7 @@
 /*
- * zz9k_maptest.c - is a user mmap of /dev/zz9000 coherent with the kernel?
+ * zz9k_maptest.c - is a user mmap of an RTG node coherent with the kernel?
  *
- *   zz9k_maptest [/dev/zz9000]
+ *   zz9k_maptest [device]
  *
  * The first thing to run on a kernel whose user device mappings are
  * unproven.  It maps the framebuffer (board_size, raising its own VM limit),
@@ -24,6 +24,7 @@
 #include <errno.h>
 #include <stdio.h>
 #include "../zz9000.h"
+#include <amix/rtgdev.h>
 
 extern int getrlimit(), setrlimit();
 
@@ -66,7 +67,11 @@ char **argv;
     static unsigned long offs[2] = { 0x0L, 0x1000L };
 
     setbuf(stdout, (char *)0);
-    devname = (argc > 1) ? argv[1] : "/dev/zz9000";
+    devname = (argc > 1) ? argv[1] : (char *)rtgdev_node(RTGDEV_ANY);
+    if (!*devname) {
+        rtgdev_perror("zz9k_maptest", RTGDEV_ANY);
+        return 1;
+    }
     fd = open(devname, O_RDWR);
     if (fd < 0) {
         perror(devname);

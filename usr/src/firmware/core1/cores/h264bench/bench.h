@@ -4,7 +4,7 @@
  * core 1 (arm_main.c) and the PC (host_main.c, reference checksums).
  *
  * Board offsets are from the start of the Z3660's board memory: the ARM sees
- * them at RTG_BASE (0x18000000) + offset, the 68k through /dev/zz9000.
+ * them at RTG_BASE (0x18000000) + offset, the 68k through /dev/z3660rtg.
  */
 #ifndef BENCH_H
 #define BENCH_H

@@ -1,8 +1,8 @@
 /*
- * zz9k_rw.c - exact read(2)/write(2) bounds test on /dev/zz9000.
+ * zz9k_rw.c - exact read(2)/write(2) bounds test on /dev/z3660rtg.
  *
- *   zz9k_rw /dev/zz9000 read  <hexoff> <hexlen>
- *   zz9k_rw /dev/zz9000 write <hexoff> <hexlen> [hexbyte]
+ *   zz9k_rw /dev/z3660rtg read  <hexoff> <hexlen>
+ *   zz9k_rw /dev/z3660rtg write <hexoff> <hexlen> [hexbyte]
  *
  * lseek()s to the offset, moves len bytes in one call, and prints the
  * byte count or errno -- no dd semantics in the way.  A read prints the
@@ -44,7 +44,7 @@ char **argv;
     unsigned long off, len;
 
     if (argc < 5) {
-        printf("usage: zz9k_rw /dev/zz9000 read|write <hexoff> <hexlen> [hexbyte]\n");
+        printf("usage: zz9k_rw /dev/z3660rtg read|write <hexoff> <hexlen> [hexbyte]\n");
         return 2;
     }
     off = hexval(argv[3]);

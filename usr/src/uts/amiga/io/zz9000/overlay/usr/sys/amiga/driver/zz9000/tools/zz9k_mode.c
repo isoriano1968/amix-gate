@@ -1,10 +1,10 @@
 /*
  * zz9k_mode.c - set or show the RTG mode, drawing nothing.
  *
- *   zz9k_mode [/dev/zz9000]                 show the driver's current mode
- *   zz9k_mode [/dev/zz9000] WxH [16|32]     set the mode (RGB565 or 32-bit)
+ *   zz9k_mode [device]                 show the driver's current mode
+ *   zz9k_mode [device] WxH [16|32]     set the mode (RGB565 or 32-bit)
  *                                           and switch the output to RTG
- *   zz9k_mode [/dev/zz9000] WxH@HZ [16|32]  the same, the timing of that size
+ *   zz9k_mode [device] WxH@HZ [16|32]  the same, the timing of that size
  *                                           nearest HZ (e.g. 1920x1080@50,
  *                                           @60.6): ZZ9KIOC_SETMODEHZ
  *
@@ -17,6 +17,7 @@
 #include <fcntl.h>
 #include <stdio.h>
 #include "../zz9000.h"
+#include <amix/rtgdev.h>
 
 static int
 parse_res(s, w, h, hz100)
@@ -70,10 +71,14 @@ char **argv;
     struct zz9k_modehz mh;
     unsigned short hz100;
 
-    devname = "/dev/zz9000";
+    devname = (char *)rtgdev_node(RTGDEV_ANY);
     i = 1;
     if (argc > i && argv[i][0] == '/')
         devname = argv[i++];
+    if (!*devname) {
+        rtgdev_perror("zz9k_mode", RTGDEV_ANY);
+        return 1;
+    }
     fd = open(devname, O_RDWR);
     if (fd < 0) {
         perror(devname);
@@ -98,7 +103,7 @@ char **argv;
         return 0;
     }
     if (!parse_res(argv[i], &mode.width, &mode.height, &hz100)) {
-        printf("usage: zz9k_mode [/dev/zz9000] [WxH[@HZ] [16|32]]\n");
+        printf("usage: zz9k_mode [device] [WxH[@HZ] [16|32]]\n");
         close(fd);
         return 2;
     }

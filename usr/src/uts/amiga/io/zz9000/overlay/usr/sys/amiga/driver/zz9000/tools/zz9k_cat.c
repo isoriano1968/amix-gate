@@ -1,7 +1,7 @@
 /*
  * zz9k_cat.c - copy standard input to the framebuffer console.
  *
- *   command | zz9k_cat [/dev/zz9000]
+ *   command | zz9k_cat [device]
  *
  * Enables the console (redirect) if it is not on, then hands every byte
  * read to ZZ9KIOC_CONPUTS.  Text and ANSI colour sequences render the way
@@ -13,6 +13,7 @@
 #include <fcntl.h>
 #include <stdio.h>
 #include "../zz9000.h"
+#include <amix/rtgdev.h>
 
 int
 main(argc, argv)
@@ -24,9 +25,13 @@ char **argv;
     int fd, n;
     struct zz9k_conputs cp;
 
-    devname = "/dev/zz9000";
+    devname = (char *)rtgdev_node(RTGDEV_ANY);
     if (argc > 1)
         devname = argv[1];
+    if (!*devname) {
+        rtgdev_perror("zz9k_cat", RTGDEV_ANY);
+        return 1;
+    }
     fd = open(devname, O_RDWR);
     if (fd < 0) {
         perror(devname);

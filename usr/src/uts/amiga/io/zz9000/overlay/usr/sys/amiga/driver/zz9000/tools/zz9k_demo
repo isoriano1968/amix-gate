@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# zz9k_demo - the no-X demonstration sequence on /dev/zz9000.
+# zz9k_demo - the no-X demonstration sequence on the first RTG board (rtgls).
 #
 #   zz9k_demo [device] [hold-seconds] [resolution]
 #
@@ -15,7 +15,7 @@
 # per-process memory limit of the login shell (16 MB), so the limit is
 # raised here for the tool alone.
 
-DEV=${1-/dev/zz9000}
+DEV=${1-`rtgls -n any`}
 HOLD=${2-20}
 RES=${3-1920x1080}
 # Find zz9k_test without depending on where these tools were installed:

@@ -1,14 +1,15 @@
 #!/bin/sh
 #
-# S99zz9000 - late SysV init hook for the AMIX ZZ9000 RTG console.
+# S99zz9000 - late SysV init hook for the AMIX RTG console: the first RTG
+# board (rtgls, amix-userland library/rtgdev: the Z3660 RTG on /dev/z3660rtg,
+# else an MNT ZZ9000 on /dev/zz9000).
 #
 # Install as /etc/rc2.d/S99zz9000, or into the equivalent AMIX run-level
 # directory used after filesystems and the normal console are initialized.
 
-PATH=/sbin:/usr/sbin:/usr/bin:/usr/amiga/bin
+PATH=/sbin:/usr/sbin:/usr/bin:/usr/amiga/bin:/usr/local/bin
 export PATH
 
-DEV=/dev/zz9000
 TEST=/usr/amiga/bin/zz9k_test
 
 case "$1" in
@@ -16,12 +17,12 @@ case "$1" in
 	# No device node or no board (another card, or none): nothing to do and
 	# nothing to say.  zz9k_test names the board it found (ZZ9000 or Z3660
 	# RTG) when it switches the console.
-	[ -r "$DEV" ] || exit 0
+	DEV=`rtgls -n any 2>/dev/null` || exit 0
 	[ -x "$TEST" ] && "$TEST" "$DEV" redirect >/dev/console 2>&1
 	;;
 
 stop)
-	[ -r "$DEV" ] || exit 0
+	DEV=`rtgls -n any 2>/dev/null` || exit 0
 	[ -x "$TEST" ] && "$TEST" "$DEV" noconsole >/dev/console 2>&1
 	;;
 

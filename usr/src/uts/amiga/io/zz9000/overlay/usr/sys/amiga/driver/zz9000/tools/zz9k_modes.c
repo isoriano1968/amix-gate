@@ -1,7 +1,7 @@
 /*
  * zz9k_modes.c - list the board's mode table (ZZ9KIOC_GETMODES).
  *
- *   zz9k_modes [/dev/zz9000]
+ *   zz9k_modes [device]
  *
  * Read-only: opens the device for reading and asks the driver for its
  * table; nothing on the board changes (unlike zz9k_test, which sets a mode).
@@ -21,6 +21,7 @@
 #include <stdio.h>
 #include <errno.h>
 #include "../zz9000.h"
+#include <amix/rtgdev.h>
 
 int
 main(argc, argv)
@@ -34,10 +35,14 @@ char **argv;
     static struct zz9k_moderow rows[ZZ9K_MODES_MAX];
     struct zz9k_moderow *r;
 
-    devname = argc > 1 ? argv[1] : "/dev/zz9000";
+    devname = argc > 1 ? argv[1] : (char *)rtgdev_node(RTGDEV_ANY);
     if (argc > 2 || devname[0] != '/') {
-        printf("usage: zz9k_modes [/dev/zz9000]\n");
+        printf("usage: zz9k_modes [device]\n");
         return 2;
+    }
+    if (!*devname) {
+        rtgdev_perror("zz9k_modes", RTGDEV_ANY);
+        return 1;
     }
     fd = open(devname, O_RDONLY);
     if (fd < 0) {

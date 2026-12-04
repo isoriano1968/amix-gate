@@ -18,7 +18,7 @@
  * lwIP, amix-gate core1 core1_net.h): its address and what it moved; with
  * -l, its speed over each interval.
  *
- * usage: ztop [-l [seconds]] [device]      (device default /dev/zz9000)
+ * usage: ztop [-l [seconds]] [device]      (device default: the first RTG board, rtgdev)
  */
 #include <sys/types.h>
 #include <fcntl.h>
@@ -28,6 +28,7 @@
 #include <unistd.h>
 #include <sys/mman.h>
 #include "zz9000.h"
+#include <amix/rtgdev.h>
 
 #define REG_ZZ_FW_VERSION       0x1a0
 #define REG_ZZ_TEMPERATURE      0x1d4	/* Zynq die, 0.1 C */
@@ -314,7 +315,7 @@ main(argc, argv)
 int argc;
 char **argv;
 {
-    char *dev = "/dev/zz9000";
+    char *dev = 0;
     int loop = 0, i;
 
     for (i = 1; i < argc; i++) {
@@ -325,9 +326,12 @@ char **argv;
         } else
             dev = argv[i];
     }
-    fd = open(dev, O_RDONLY);
+    fd = dev ? open(dev, O_RDONLY) : rtgdev_open(RTGDEV_ANY, O_RDONLY, (struct rtgdev *)0);
     if (fd < 0) {
-        perror(dev);
+        if (dev)
+            perror(dev);
+        else
+            rtgdev_perror("ztop", RTGDEV_ANY);
         return 1;
     }
     core1_map();

@@ -11,6 +11,7 @@
 #include <sys/types.h>
 #include <sys/mman.h>
 #include <sys/ioctl.h>
+#include <amix/rtgdev.h>
 
 extern int munmap();
 
@@ -80,9 +81,9 @@ int main(void)
     size_t len;
     int i;
 
-    fd = open("/dev/zz9000", O_RDWR);
+    fd = rtgdev_open(RTGDEV_Z3660, O_RDWR, 0);
     if (fd < 0 || ioctl(fd, ZZ9KIOC_GETINFO, &info) < 0) {
-        perror("/dev/zz9000");
+        rtgdev_perror(0, RTGDEV_Z3660);
         return 1;
     }
     player_off();

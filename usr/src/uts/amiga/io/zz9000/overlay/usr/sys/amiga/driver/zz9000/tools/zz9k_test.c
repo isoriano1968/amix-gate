@@ -1,5 +1,5 @@
 /*
- * zz9k_test.c - AMIX userspace diagnostics/smoke test for /dev/zz9000.
+ * zz9k_test.c - AMIX userspace diagnostics/smoke test for an RTG node (default: the first board, rtgdev).
  */
 
 #include <sys/types.h>
@@ -11,6 +11,7 @@
 #include <unistd.h>
 #include <stdlib.h>
 #include "../zz9000.h"
+#include <amix/rtgdev.h>
 
 extern int getrlimit(), setrlimit();
 
@@ -423,7 +424,7 @@ char **argv;
     int boot;
     char *bname;
 
-    devname = "/dev/zz9000";
+    devname = (char *)rtgdev_node(RTGDEV_ANY);
     if (argc > 1)
         devname = argv[1];
 
@@ -436,6 +437,10 @@ char **argv;
     boot = argc > 2 && (streq(argv[2], "redirect") || streq(argv[2], "mirror") ||
         streq(argv[2], "noconsole"));
 
+    if (!*devname) {
+        rtgdev_perror("zz9k_test", RTGDEV_ANY);
+        return 1;
+    }
     fd = open(devname, O_RDWR);
     if (fd < 0) {
         if (boot)

@@ -40,6 +40,7 @@
 #include <unistd.h>
 #include <sys/types.h>
 #include "../zz9000.h"
+#include <amix/rtgdev.h>
 
 #define PRA     0xBFD000L
 #define DDRA    0xBFD200L
@@ -129,7 +130,7 @@ char **argv;
     if (strcmp(cmd, "status")) {        /* does the driver own the line? */
         int zfd, kv;
 
-        zfd = open("/dev/zz9000", O_RDONLY);
+        zfd = rtgdev_open(RTGDEV_ANY, O_RDONLY, (struct rtgdev *)0);
         if (zfd >= 0) {
             if (ioctl(zfd, ZZ9KIOC_GETMONSW, &kv) == 0 && (kv & 3)) {
                 close(zfd);

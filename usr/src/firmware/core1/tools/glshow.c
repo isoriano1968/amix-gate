@@ -20,6 +20,7 @@
 #include <sys/time.h>
 #include "bench.h"
 #include "zzav.h"
+#include <amix/rtgdev.h>
 
 extern int munmap();                    /* not in AMIX's sys/mman.h */
 
@@ -97,8 +98,8 @@ static int grab(const char *file)
     unsigned long size;
     FILE *o;
 
-    if ((fd = open("/dev/zz9000", O_RDWR)) < 0 || !(ctl = (volatile unsigned long *)map(HB_CTL_OFF, PAGE))) {
-        perror("/dev/zz9000");
+    if ((fd = rtgdev_open(RTGDEV_Z3660, O_RDWR, 0)) < 0 || !(ctl = (volatile unsigned long *)map(HB_CTL_OFF, PAGE))) {
+        rtgdev_perror(0, RTGDEV_Z3660);
         return 1;
     }
     size = ctl[W_WIDTH] * ctl[W_HEIGHT] * 4;
@@ -157,8 +158,8 @@ int main(int argc, char **argv)
         fprintf(stderr, "usage: glshow [gears|q3|q3mt|fluid] [frames] [x y]\n");
         return 1;
     }
-    if ((fd = open("/dev/zz9000", O_RDWR)) < 0 || ioctl(fd, ZZ9KIOC_GETINFO, &info) < 0) {
-        perror("/dev/zz9000");
+    if ((fd = rtgdev_open(RTGDEV_Z3660, O_RDWR, 0)) < 0 || ioctl(fd, ZZ9KIOC_GETINFO, &info) < 0) {
+        rtgdev_perror(0, RTGDEV_Z3660);
         return 1;
     }
     ctl = (volatile unsigned long *)map(HB_CTL_OFF, PAGE);

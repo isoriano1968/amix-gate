@@ -15,6 +15,7 @@
 #include <sys/mman.h>
 #include <sys/ioctl.h>
 #include "zzgl.h"
+#include <amix/rtgdev.h>
 
 extern int munmap();
 
@@ -74,7 +75,7 @@ static void overlay_off(int fd)
 
 int main(int argc, char **argv)
 {
-    int fd = open("/dev/zz9000", O_RDWR), n = argc > 1 ? atoi(argv[1]) : 10, i;
+    int fd = rtgdev_open(RTGDEV_Z3660, O_RDWR, 0), n = argc > 1 ? atoi(argv[1]) : 10, i;
     volatile unsigned long *b;
     unsigned long f0;
 

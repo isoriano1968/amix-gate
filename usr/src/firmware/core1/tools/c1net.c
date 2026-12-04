@@ -21,8 +21,9 @@
 #include "../cores/h264bench/bench.h"
 #include "../cores/h264bench/core1_net.h"
 #include "../cores/h264bench/zzav.h"
+#include <amix/rtgdev.h>
 
-#define FB_PHYS 0x00200000UL    /* /dev/zz9000 offset 0 = board + 2 MB */
+#define FB_PHYS 0x00200000UL    /* /dev/z3660rtg offset 0 = board + 2 MB */
 #define PAGE    4096UL
 
 static double now(void)
@@ -62,9 +63,9 @@ int main(int argc, char **argv)
         fprintf(stderr, "usage: c1net info | get a.b.c.d port /path | -rings\n");
         return 2;
     }
-    fd = open("/dev/zz9000", O_RDWR);
+    fd = rtgdev_open(RTGDEV_Z3660, O_RDWR, 0);
     if (fd < 0) {
-        perror("/dev/zz9000");
+        rtgdev_perror(0, RTGDEV_Z3660);
         return 1;
     }
     if (!strcmp(argv[1], "-rings")) {

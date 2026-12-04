@@ -1,6 +1,6 @@
 /*
  * zzgl_amix.c -- zzgl on AMIX: the 060's side of the GL on the Z3660's
- * core 1.  Maps the board memory through /dev/zz9000 (a ZZ9K_MAP_BOARD
+ * core 1.  Maps the board memory through /dev/z3660rtg (a ZZ9K_MAP_BOARD
  * kernel), starts the server (a job for z3660ARM_Core_gpu, as armbench
  * posts them), and shows the frames in the RTG overlay over the window:
  * switched on the way vplay's zzav.c and glshow do it.
@@ -21,6 +21,7 @@
 #include "zzgl.h"
 #include "zzgl_enc.h"
 #include "zzgl_platform.h"
+#include <amix/rtgdev.h>
 
 extern int munmap();                    /* not in AMIX's sys/mman.h */
 
@@ -259,8 +260,8 @@ int zzgl_platform_open(void *dpy, unsigned long win, int x, int y, int w, int h)
    volatile unsigned long *blk;
    (void)dpy;
    (void)win;
-   if ((fd = open("/dev/zz9000", O_RDWR)) < 0 || ioctl(fd, ZZ9KIOC_GETINFO, &info) < 0) {
-      perror("zzgl: /dev/zz9000");
+   if ((fd = rtgdev_open(RTGDEV_Z3660, O_RDWR, 0)) < 0 || ioctl(fd, ZZ9KIOC_GETINFO, &info) < 0) {
+      rtgdev_perror("zzgl", RTGDEV_Z3660);
       return -1;
    }
    ctl = (volatile unsigned long *)map(HB_CTL_OFF, PAGE);
