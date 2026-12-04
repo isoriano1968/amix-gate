@@ -20,7 +20,7 @@
 /* ztop shows this name for core 1 */
 #ifndef HB_COMBINED
 const char hb_core_name[16] = "gpu";
-const uint32_t hb_core_version = HB_VERSION(1, 0, 0);   /* cores/CHANGES.md */
+const uint32_t hb_core_version = HB_VERSION(1, 1, 0);   /* cores/CHANGES.md */
 const uint32_t hb_core_parts = HB_PART_GL;
 #endif
 
@@ -168,11 +168,19 @@ static void present(const void *rgba, int w, int h)
  * offset of its time; here the board's HDMI ring (160 ms, the formatter's
  * DMA reads it) is kept LEAD ahead of the DMA from the stream: swapped to
  * little-endian, doubled to 48 kHz when the stream runs at 24, silence
- * where the 060 has not written yet.  The DMA's position goes back to the
- * 060 in ZB_SND_POS (its clock), as in vplay's player.c.
+ * where the 060 has not written yet (ZB_SND_WR: the stream bytes it has
+ * written, in its time).  The DMA's position goes back to the 060 in
+ * ZB_SND_POS (its clock), as in vplay's player.c.  The DMA loops the HDMI
+ * ring for ever, so without that limit a program that died left its last
+ * 1.4 s of stream playing over and over.
  */
 #define SND_PERIOD      3840                    /* bytes, 20 ms: the firmware's */
 #define SND_LEAD        (SND_PERIOD * 6)        /* 120 ms */
+/* a server with sound and nothing else whose 060 side wrote no sound and no
+   command for this long has lost its program (killed before its exit path
+   ran): it ends, as at ZZ_CLOSE; a GL program's server is ended by libzzgl's
+   watcher on the 060 instead */
+#define SND_ORPHAN_US   30000000ULL
 
 static struct {
     int on, div;
@@ -180,7 +188,10 @@ static struct {
     uint64_t dma_abs, wr_abs;                   /* HDMI bytes, multiples of the ring are its place */
     uint64_t start;                             /* dma_abs at time 0 */
     unsigned long long last_us;
+    uint32_t wr_seen;                           /* ZB_SND_WR at wr_us */
+    unsigned long long wr_us;
 } snd;
+static unsigned long long ring_us;              /* the last command from the ring */
 
 static inline uint32_t bget(int w) { return __builtin_bswap32(blk[w]); }
 static inline void bput(int w, uint32_t v) { blk[w] = __builtin_bswap32(v); }
@@ -191,15 +202,23 @@ static void snd_fill(uint64_t abs, uint32_t n)
     volatile uint32_t *hdmi = (volatile uint32_t *)(pl_board + ZZGL_HDMI_OFF);
     const volatile uint16_t *st = (const volatile uint16_t *)(pl_board + ZZGL_SND_OFF);
     const uint32_t frames = n / 4;
+    const uint32_t wr = bget(ZB_SND_WR);
     uint32_t k;
 
     for (k = 0; k < frames; k++) {
         const uint64_t f = abs / 4 + k;                         /* HDMI frame */
         const uint64_t sf = (f - snd.start / 4) / (uint64_t)snd.div;    /* stream frame */
         const uint32_t i = (uint32_t)(sf % ZZGL_SND_FRAMES) * 2;
-        int l = (int16_t)__builtin_bswap16(st[i]), r = (int16_t)__builtin_bswap16(st[i + 1]);
+        int l, r;
 
-        if (snd.div == 2 && ((f - snd.start / 4) & 1)) {                          /* halfway to the next one */
+        if ((int32_t)((uint32_t)sf * 4 - wr) >= 0) {    /* not written (yet): silence */
+            hdmi[(uint32_t)(f % (ZZGL_HDMI_SIZE / 4))] = 0;
+            continue;
+        }
+        l = (int16_t)__builtin_bswap16(st[i]);
+        r = (int16_t)__builtin_bswap16(st[i + 1]);
+        if (snd.div == 2 && ((f - snd.start / 4) & 1) &&
+            (int32_t)((uint32_t)(sf + 1) * 4 - wr) < 0) {                          /* halfway to the next one */
             const uint32_t j = (uint32_t)((sf + 1) % ZZGL_SND_FRAMES) * 2;
 
             l = (l + (int16_t)__builtin_bswap16(st[j])) / 2;
@@ -218,6 +237,10 @@ static void snd_service(void)
     if (div != 1 && div != 2) {
         snd.on = 0;
         return;
+    }
+    if (bget(ZB_SND_WR) != snd.wr_seen || !snd.on) {
+        snd.wr_seen = bget(ZB_SND_WR);
+        snd.wr_us = t;
     }
     if (snd.on && t - snd.last_us < 5000)
         return;
@@ -247,6 +270,23 @@ static void snd_service(void)
     }
 }
 
+/* the ring is empty: is the 060 program still there?  Only a server that
+   never drew a frame and whose sound and ring stood still SND_ORPHAN_US */
+static int expired(void)
+{
+    const unsigned long long t = armgl_now_us();
+    const unsigned long long since = t - (snd.wr_us > ring_us ? snd.wr_us : ring_us);
+
+    if (bget(ZB_FRAMES) != 0 || since < SND_ORPHAN_US)
+        return 0;
+    if (snd.on) {                               /* silence, not the last notes */
+        memset((void *)(pl_board + ZZGL_HDMI_OFF), 0, ZZGL_HDMI_SIZE);
+        snd.on = 0;
+    }
+    bput(ZB_SND_ON, 0);
+    return 1;
+}
+
 /*
  * Core 1's load for ztop: the share of time not spent waiting for the 060 or
  * for the overlay's flip.  In ticks of the global timer, whatever the clock.
@@ -269,6 +309,7 @@ void hb_service(void);
 
 static void tick(void)
 {
+    ring_us = armgl_now_us();
     hb_service();
     publish_audio();
     snd_service();
@@ -425,7 +466,9 @@ int hb_decode(const uint8_t *data, size_t size, int flags, hb_clock clock,
     env.idle = idle;
     env.tick = tick;
     env.effect = spook_frame;
+    env.expired = expired;
     memset(&snd, 0, sizeof(snd));
+    ring_us = armgl_now_us();
     /* the cycle counter and event counter 0 = L1 data cache refills (0x03)
        for sp_fast.h's profile */
     __asm__ volatile("mcr p15, 0, %0, c9, c12, 0" : : "r"(1u));

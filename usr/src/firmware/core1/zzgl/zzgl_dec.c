@@ -465,6 +465,8 @@ zzgl_dec_run(const struct zzgl_dec_env *env, int once)
       if (rd == wr) {
          if (once)
             return 0;
+         if (env->expired && env->expired())
+            return 1;
          if (env->idle)
             env->idle();
          zz3660_idle();

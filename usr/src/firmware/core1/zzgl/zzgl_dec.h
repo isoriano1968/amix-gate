@@ -20,6 +20,8 @@ struct zzgl_dec_env {
    void (*idle)(void);          /* the ring is empty */
    void (*tick)(void);          /* every 4 commands, or NULL */
    void (*effect)(uint32_t *fb, int w, int h, float time, float beat);     /* ZZ_EFFECT, or NULL */
+   int (*expired)(void);        /* the ring is empty: nonzero ends the server as ZZ_CLOSE
+                                   would (its 060 program is gone), or NULL */
 };
 
 void zzgl_dec_init(const struct zzgl_dec_env *env);
