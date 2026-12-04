@@ -53,11 +53,27 @@ Every program finds its RTG through one lookup, amix-userland
 name, each with its type, node and X card name; programs for the Z3660's
 core 1 ask for the Z3660 alone. No program names a node itself. The type
 comes from the driver's answer, not from the node: m6-msp's built-in zz9000
-driver with the Z3660 rows answers "Z3660 RTG" on `/dev/zz9000`, so the same
-userland still works after a fall back to m6-msp.
+driver with the Z3660 rows (older than GETCAPS) answers ZZ9KIOC_GETINFO with
+the Z3660's product on `/dev/zz9000`, so the same userland still works after
+a fall back to m6-msp.
+
+Ported (amix-userland, 2026-12-04): z3660-tools 2 (armbench, zzglstat,
+ovloff, hdmioff, `S98z3660core`, silent without a Z3660), rtg-tools 1 (the
+zz9k tools and `S99zz9000`, the console on the first board: until then
+installed by hand), c1uae (uae4arm), c1q3 (ioquake3), libmikmod's
+drv_hdmi, ffmpeg (vplay, zzav, zzmpeg, libs3d), SDL2 (zzhdmi, zz9k),
+TinyGL, soft3d, OpenSSL's zzc offload, Mesa 3.1's s3d, libamixstat 1.7,
+AmixCast, amixdisplay/setlogin, `Xamix-dt` (cde-dtlogin 1.0.10: `-card`
+from `rtgls -c` without `/etc/X11/amix-card`), amix-hw (amix-pkg 0.5.8),
+the AMIX Installer 0.9.7; amix-gate's core 1 tools, libzzgl and zz9k
+tools.  Xamix's own probe already does what rtgdev does (card `z3660`:
+`/dev/z3660rtg`, else a Z3660 behind `/dev/zz9000`; card `zz9000`: the MNT
+ZZ9000 only) and is unchanged.
 
 ## On the box
 
-`/dev/z3660rtg` (c 55 0, mode and owner as `/dev/zz9000` had) comes with
-the userland update; `/dev/zz9000` stays for m6-msp until rev 3 replaces it
-as `/stand/unix`.
+`/dev/z3660rtg` (c 55 0, mode 666 as `/dev/zz9000` had) is made once by
+hand with the kernel; `pkg` has no install actions.  `/dev/zz9000` stays
+for m6-msp, which the same userland still drives (its zz9000 driver
+answers GETINFO with the Z3660's product).  The hand-installed zz9k tools in `/usr/amiga/bin`
+are superseded by rtg-tools' in `/usr/local/bin`.
