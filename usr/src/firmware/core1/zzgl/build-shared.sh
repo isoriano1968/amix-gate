@@ -15,7 +15,8 @@ I=$STAGE/usr/local/include/zzgl
 O=$(mktemp -d)
 python3 -I "$H/gen.py" "$H/gen"
 F="-O2 -DNDEBUG -m68060 -fPIC -fno-strict-aliasing -fcommon -w -U__linux__ -Ulinux -D__amix__ -DSVR4 \
-	-I$H -I$C/src/mesa-18.3.6/include -I$C/compat/amix -I$C/cores/h264bench"
+	-I$H -I$C/src/mesa-18.3.6/include -I$C/compat/amix -I$C/cores/h264bench \
+	-I${AMIX_SYSROOT:-$HOME/opt/m68k-amix-sysroot}/usr/local/include"
 m68k-elf-gcc $F -c "$H/zzgl_enc.c" -o "$O/zzgl_enc.o"
 m68k-elf-gcc $F -c "$H/zzgl_amix.c" -o "$O/zzgl_amix.o"
 "$TOOLS/amix-got-check" "$O"/*.o
