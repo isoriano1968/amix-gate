@@ -10456,3 +10456,34 @@ rig's stock kernel):**
   → SIGSEGV, as designed.
 - Performance: an emulated form costs a trap plus copyin-based operand reads, so a binary dense in
   declined forms runs visibly slower than with `isp61`'s fast path.
+
+## ISSUE-200: dd slice 0 is 1234567 blocks long, and a raw transfer past the end goes through with a negative count — FIX BUILT (2026-12-05), not yet run
+
+**Seen (HW, A3000 + Z3660, kernel a3000-z3660-528m rev 3, 2026-12-05):** c1next opened
+`/dev/rdsk/ccd0s0` (Z3660 SCSI unit 4: a 2 GB NeXT disk image, no Amiga RDB) and searched for its
+end with lseek + 512-byte reads. truss: reads beyond byte 632098304 failed with **EFAULT**, a read
+exactly there returned 0, and right after the search c1next died on a value in its own `.bss` that it
+had not written (SIGSEGV; an earlier run: a bus error at an address made of ASCII). In the A3000's
+history the box also dropped off the network around a raw read of ccd0 near its end.
+
+**Cause (source-first: usr/sys/amiga/alien, the kernel's own units, confirmed in the image):**
+- `sdpart.c` `sdpartition()` returns at once for slice 0 (the whole unit) and never sets its length,
+  so `sddevsize()` answers its fallback, 1234567 blocks = 632098304 bytes, for slice 0 of **every**
+  disk. A disk without an RDB has nothing but slice 0: everything past 602.8 MB is unreachable, and a
+  smaller disk is "longer" than it is. Our z3660scsi answers READ CAPACITY with the image's size; the
+  dd layer never asks.
+- `dd.c` `ddread()`/`ddwrite()` stop a transfer only at an offset **equal** to the end; past it the
+  clamp `size*BSIZE - uio_offset` is negative and `uiophysio()` is called with it. `size*BSIZE` is
+  also a 32-bit product that wraps at 2 GB.
+
+**Fix:** the `dd` kit (`io/dd`): the user's own dd.c and sdpart.c compiled with
+`port/src`-style fingerprint patches (`io/dd/port/src/patch_dd_size.py`,
+`patch_sdpart_size.py`; no Commodore text in the tree), overriding every global of both stock units.
+`sdpartition()` sizes slice 0 by READ CAPACITY(10) (issued like dd.c's REQUEST SENSE, in 512-byte
+blocks, a unit that does not answer keeps the stock fallback); `ddread()`/`ddwrite()` go through
+`dd_clamp()`, in blocks: at or past the end nothing moves, over it the transfer is cut. Linked by the
+profile a3000-z3660-528m rev 4.
+
+**Not yet verified.** Expected on the box: `c1next`'s size line for ccd0s0 reads 2147483136 bytes
+(the image less its last block), raw reads past the end return 0 without EFAULT, the root disk and
+swap behave as before (their slices come from the RDB, unchanged).
